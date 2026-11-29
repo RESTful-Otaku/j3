@@ -1,32 +1,30 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api, type AuditEntry } from '../../lib/api';
-  import { Pagination } from '../../lib/components/Pagination.svelte';
-  import { paginate } from '../../lib/paginate';
+  import Pagination from '../../lib/components/Pagination.svelte';
+  import { paginate, clampPage } from '../../lib/paginate';
 
   let entries: AuditEntry[] = [];
   let actor = '';
   let action = '';
-  let expanded = 0;
+  let expandedId: number | null = null;
   const PAGE_SIZES=[10,15,20,50];
 
-  let from = '';
-  let to = '';
-
   async function load() {
+    page = 1;
     try {
-      entries = (await api.audit({ actor, action, limit: 200, from, to })).entries; } catch { entries = []; }
-    }
+      entries = (await api.audit({ actor, action, limit: 200 })).entries;
+    } catch { entries = []; }
+  }
   onMount(() => {
     void load();
     const handle = setInterval(() => void load(), 4000);
     return () => clearInterval(handle);
   });
-  $: page = 1;
-  $: pageSize = 15;
+  let page = 1;
+  let pageSize = 15;
+  $: page = clampPage(page, entries.length, pageSize);
   $: paged = paginate(entries, page, pageSize);
-  $: total = entries.length;
-  function pageInfo(start:number, end:number,total:number) { return `${start}–${end} of ${total}`; }
   function pretty(value: string) {
     if (!value) return '—';
     try { return JSON.stringify(JSON.parse(value), null, 2); } catch { return value; }
@@ -36,7 +34,7 @@
 <svelte:head><title>J3 · Audit trail</title></svelte:head>
 
 <div class="shell">
-  <header class="display-header" data-guide="audit-header">
+  <header class="topbar">
     <div class="brand-mark">J3</div>
     <div class="brand-name">Audit trail</div>
     <div class="brand-sub">Who · when · what · how — for runners and officials</div>
@@ -47,8 +45,6 @@
     <div class="field-row">
       <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by actor…" bind:value={actor} on:input={() => void load()} />
       <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by action…" bind:value={action} on:input={() => void load()} />
-      <input class="tab" type="date" bind:value={from} on:change={() => void load()} />
-      <input class="tab" type="date" bind:value={to} on:change={() => void load()} />
       <button class="btn" on:click={() => void load()}>Refresh</button>
     </div>
   </div>
@@ -60,32 +56,31 @@
       </tr></thead>
       <tbody>
         {#each paged as entry (entry.id)}
-          <tr style="border-top:1px solid var(--brand-border);">
+          <tr style="border-top:1px solid var(--brand-border);" class="entry">
             <td style="padding:8px;"><span class="small muted">{entry.createdAt}</span></td>
             <td style="padding:8px;"><strong>{entry.actorUserId || 'system'}</strong></td>
             <td style="padding:8px;"><span class="badge spectator">{entry.actorRole}</span></td>
             <td style="padding:8px;"><strong>{entry.action}</strong></td>
             <td style="padding:8px;"><span class="small">{entry.targetType}</span> {entry.targetId}</td>
-            <td style="padding:8px;"><button class="tab" on:click={() => (expanded = expanded === entry.id ? 0 : entry.id)}>{expanded === entry.id ? 'Hide details' : 'Show details'}</button></td>
-          </tr>
-          {#if expanded === entry.id}
-            <tr style="border-top:1px solid var(--brand-border);">
-              <td style="padding:8px;" colspan="6">
+            <td style="padding:8px;">
+              <button class="tab" on:click={() => expandedId = expandedId === entry.id ? null : entry.id}>{expandedId === entry.id ? 'Hide details' : 'View change'}</button>
+              {#if expandedId === entry.id}
                 <div class="json-card">
-                  <div class="json-row"><strong>Before</strong></div>
-                  <pre>{pretty(entry.beforeJson)}</pre>
-                  <div class="json-row"><strong>After</strong></div>
-                  <pre>{pretty(entry.afterJson)}</pre>
+                  <pre><strong class="json-row">Before</strong>
+{pretty(entry.beforeJson)}
+
+<strong class="json-row">After</strong>
+{pretty(entry.afterJson)}</pre>
                 </div>
-              </td>
-            </tr>
-          {/if}
+              {/if}
+            </td>
+          </tr>
         {/each}
       </tbody>
     </table>
   </div>
 
-  <Pagination total={entries.length} page={page} pageSize={pageSize} pageSizeOptions={PAGE_SIZES} onChange={(p,s)=>{page=p;pageSize=s;}} />
+  <Pagination total={entries.length} page={page} pageSize={pageSize} pageSizeOptions={PAGE_SIZES} onChange={(p: number, s: number) => {page=p;pageSize=s;}} />
 </div>
 
 <style>

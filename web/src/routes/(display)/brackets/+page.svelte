@@ -336,7 +336,7 @@
 />
 
 <style>
-  .bracket-wrap { position:relative; display:flex; gap:clamp(18px,2vw,44px); align-items:flex-start; overflow-x:auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:12px 0 32px; min-height:min(68vh, 720px); min-width:max-content; max-width:100%; }
+  .bracket-wrap { position:relative; display:flex; gap:clamp(18px,2vw,44px); align-items:flex-start; overflow-x:auto; padding:12px 0 32px; min-height:min(68vh, 720px); min-width:max-content; }
   .bracket-wrap.vertical { flex-direction:column; min-width:0; gap:clamp(10px,2vw,24px); }
   .bracket-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
   .bracket-lines path { fill:none; stroke:var(--brand-accent); stroke-width:2; opacity:.7; }

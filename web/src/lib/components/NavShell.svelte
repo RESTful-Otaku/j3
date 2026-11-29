@@ -5,6 +5,7 @@
   import { buildFlavor } from '../build-info';
   import { landingForRole, session, switchDemoUser, uiRole } from '../auth';
   import { eventTitle } from '../event-title';
+  import { loadEventBrand } from '../event-brand';
   import { appMode, setAppMode } from '../demo-replay';
   import {
     canUseOnPhone, currentRole, HOME_ROUTE, isPhoneWidth, itemsForRole,
@@ -36,6 +37,16 @@
   let activePath = '';
   let navWidth = 244;
   let resizing = false;
+  let logoUrl = '';
+
+  async function loadLogo() {
+    try {
+      await loadEventBrand();
+      const root = document.documentElement;
+      const raw = getComputedStyle(root).getPropertyValue('--event-logo').trim();
+      if (raw) logoUrl = raw.replace(/^url\(['"]?|['"]?\)$/g, '');
+    } catch { /* keep empty */ }
+  }
 
   afterNavigate(() => { activePath = window.location.pathname; });
 
@@ -132,6 +143,7 @@
     syncNavWidth();
     syncSession();
     void loadIdentities();
+    void loadLogo();
     window.addEventListener('resize', syncViewport);
     window.addEventListener('j3-session-changed', syncSession);
     return () => {
@@ -197,7 +209,9 @@
 
 {#if isMobile}
   <header class="mobile-bar">
-    <a class="brand-mark" href={HOME_ROUTE} aria-label="Public dashboard" on:click={closeMobile}>J3</a>
+    <a class="brand-mark" href={HOME_ROUTE} aria-label="Public dashboard" on:click={closeMobile}>
+      {#if logoUrl}<img class="logo-img" src={logoUrl} alt="" />{:else}J3{/if}
+    </a>
     <div class="mobile-bar-center" title={$eventTitle}>
       <span class="mobile-event-label">Event</span>
       <span class="mobile-event-title">{$eventTitle}</span>
@@ -270,7 +284,9 @@
 {:else}
   <aside class:collapsed={!expanded} class="nav-shell">
     <div class="nav-head">
-      <a class="brand-mark" href={HOME_ROUTE} aria-label="Public dashboard">J3</a>
+      <a class="brand-mark" href={HOME_ROUTE} aria-label="Public dashboard">
+        {#if logoUrl}<img class="logo-img" src={logoUrl} alt="" />{:else}J3{/if}
+      </a>
       <button class="hamburger" aria-label={expanded ? 'Collapse navigation' : 'Expand navigation'} aria-expanded={expanded} on:click={toggle}>
         {expanded ? '✕' : '☰'}
       </button>
@@ -411,7 +427,8 @@
   .role-picker select { width:100%; max-width:100%; min-width:0; padding:9px; border-radius:9px; background:var(--brand-surface-3); color:var(--brand-ink); border:1px solid var(--brand-border); font-size:.86em; }
   .collapsed-role { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:var(--brand-primary); color:var(--brand-on-primary); font-weight:800; margin-top:auto; }
   .mobile-bar { position:fixed; top:0; left:0; right:0; z-index:810; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(8px + var(--safe-top)) calc(12px + var(--safe-left)) 10px calc(12px + var(--safe-right)); background:var(--brand-surface-2); border-bottom:1px solid var(--brand-border); }
-  .brand-mark { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:var(--brand-primary-fill); color:var(--brand-on-primary); font-family:var(--font-display); font-weight:900; font-size:1.25rem; line-height:1; box-shadow:0 8px 20px color-mix(in srgb, var(--brand-primary) 40%, transparent); flex:none; }
+  .brand-mark { width:44px; height:44px; border-radius:0; display:flex; align-items:center; justify-content:center; background:var(--brand-primary-fill); color:var(--brand-on-primary); font-family:var(--font-display); font-weight:900; font-size:1.25rem; line-height:1; flex:none; overflow:hidden; }
+  .brand-mark .logo-img { width:100%; height:100%; object-fit:contain; border-radius:0; }
   .mobile-bar-center { display:flex; flex-direction:column; gap:1px; min-width:0; flex:1; }
   .mobile-bar-center .mobile-event-label { text-transform:uppercase; letter-spacing:.14em; font-size:.62rem; font-weight:900; color:var(--brand-muted); }
   .mobile-bar-center .mobile-event-title { font-family:var(--font-display); font-weight:800; font-size:.86rem; line-height:1.15; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--brand-ink); }

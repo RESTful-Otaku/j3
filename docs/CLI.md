@@ -8,7 +8,7 @@
 ## QA and verification
 
 `bun run smoke` (80 API/UI checks), `bun run smoke:full` (full-seed), `bun run e2e` (browser/axe),
-`bun run load` (200 concurrent requests), `bun run test:tui` (57 menu actions).
+`bun run load` (200 concurrent requests), `bun run test:tui` (59 menu actions).
 
 ## Build flavours
 
@@ -38,17 +38,12 @@ Pro AVD (Android Studio SDK, `-gpu auto`) and installs/launches it. `url` prints
 the dev flavour. Staged APKs live in `build/android/` as `j3-dev.apk`, `j3-qa.apk` (also
 `j3-demo.apk`) and `j3-prod.apk`.
 
-## Containerised QA
-
-The **🐳 Docker QA ▸** TUI menu runs the container stack in `full`, `okami`, `clean`, `light` or `dev`
-mode. The same commands are available as `bun run qa:docker*` (see `docs/DOCKER.md`).
-`j3d simulate -seed 42 -fighters 50 -out snapshot.json` writes a deterministic tournament snapshot
-without needing curl or a running server.
-
-## Data and reset
+## Reset / data
 
 `bun run reset` resets demo data; `bun run seed:full` creates the complete deterministic tournament.
-`GET /api/v1/demo/credentials` lists seeded accounts (password `demo`).
+`bun run reset:app` (or `scripts/reset-app.sh`) purges the demo DB and reseeds it fresh, and clears
+localStorage/sessionStorage/PWA caches so web and mobile start clean. `GET /api/v1/demo/credentials`
+lists seeded accounts (password `demo`).
 
 ## Troubleshooting
 

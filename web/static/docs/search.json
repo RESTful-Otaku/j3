@@ -770,7 +770,7 @@
   {
     "title": "CLI & TUI \u00b7 QA and verification",
     "section": "Developers",
-    "text": "`bun run smoke` (80 API/UI checks), `bun run smoke:full` (full-seed), `bun run e2e` (browser/axe), `bun run load` (200 concurrent requests), `bun run test:tui` (57 menu actions).",
+    "text": "`bun run smoke` (80 API/UI checks), `bun run smoke:full` (full-seed), `bun run e2e` (browser/axe), `bun run load` (200 concurrent requests), `bun run test:tui` (59 menu actions).",
     "url": "/docs/cli#qa-and-verification"
   },
   {
@@ -792,16 +792,10 @@
     "url": "/docs/cli#mobile"
   },
   {
-    "title": "CLI & TUI \u00b7 Containerised QA",
+    "title": "CLI & TUI \u00b7 Reset / data",
     "section": "Developers",
-    "text": "The **\ud83d\udc33 Docker QA \u25b8** TUI menu runs the container stack in `full`, `okami`, `clean`, `light` or `dev` mode. The same commands are available as `bun run qa:docker*` (see `docs/DOCKER.md`). `j3d simulate -seed 42 -fighters 50 -out snapshot.json` writes a deterministic tournament snapshot without needing curl or a running server.",
-    "url": "/docs/cli#containerised-qa"
-  },
-  {
-    "title": "CLI & TUI \u00b7 Data and reset",
-    "section": "Developers",
-    "text": "`bun run reset` resets demo data; `bun run seed:full` creates the complete deterministic tournament. `GET /api/v1/demo/credentials` lists seeded accounts (password `demo`).",
-    "url": "/docs/cli#data-and-reset"
+    "text": "`bun run reset` resets demo data; `bun run seed:full` creates the complete deterministic tournament. `bun run reset:app` (or `scripts/reset-app.sh`) purges the demo DB and reseeds it fresh, and clears localStorage/sessionStorage/PWA caches so web and mobile start clean. `GET /api/v1/demo/credentials` lists seeded accounts (password `demo`).",
+    "url": "/docs/cli#reset-data"
   },
   {
     "title": "CLI & TUI \u00b7 Troubleshooting",

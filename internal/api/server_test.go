@@ -15,6 +15,8 @@ import (
 
 func newTestServer(t *testing.T) *api.Server {
 	t.Helper()
+	// Rate limiting is exercised in its own test; keep other tests fast.
+	t.Setenv("J3_RATE_LIMIT", "0")
 	store, err := db.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -106,6 +108,7 @@ func seededServer(t *testing.T) *api.Server {
 // bypass) so authorization tests exercise the production path.
 func seededAuthServer(t *testing.T) *api.Server {
 	t.Helper()
+	t.Setenv("J3_RATE_LIMIT", "0")
 	store, err := db.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)

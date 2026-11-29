@@ -1,8 +1,7 @@
 # Multi-stage venue server image. The final stage is also used by the one-shot
 # seed and simulation containers in the local QA stack.
 # Pin the compiler to the version the module was built and tested with.
-# 1.27.4 currently hits a modernc/sqlite compiler ICE on this tree.
-FROM golang:1.27.1-alpine AS build
+FROM golang:1.27.4-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

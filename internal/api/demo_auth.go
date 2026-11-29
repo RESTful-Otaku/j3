@@ -37,7 +37,9 @@ func (s *Server) demoLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body demoLoginRequest
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+	decoder := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil && !errors.Is(err, io.EOF) {
 		writeError(w, err)
 		return
 	}

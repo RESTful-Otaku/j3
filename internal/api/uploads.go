@@ -8,7 +8,7 @@ import (
 	"image/color"
 	_ "image/gif"
 	_ "image/jpeg"
-	_ "image/png"
+	"image/png"
 	"io"
 
 	"github.com/restful-otaku/j3/internal/auth"
@@ -38,6 +38,10 @@ var allowedExtensions = map[string]bool{
 }
 
 const maxUploadBytes = 5 << 20
+
+// Decompression-bomb guards for decoded images.
+const maxImageDimension = 12000
+const maxImagePixels = 50_000_000
 
 // upload stores media locally with the venue data so white-label branding,
 // fighter photos, club symbols and banners survive offline events.
@@ -80,8 +84,6 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	name := newID(kind) + ext
-	path := filepath.Join(dir, name)
 	buffer, err := io.ReadAll(io.LimitReader(file, maxUploadBytes+1))
 	if err != nil {
 		writeError(w, err)
@@ -91,12 +93,49 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, "files must be under 5 MB")
 		return
 	}
-	if err := os.WriteFile(path, buffer, 0o644); err != nil {
+
+	// Content-Type must match a real image, not just the filename extension,
+	// and pixel dimensions must be sane to prevent decompression-bomb DoS.
+	sniffed := http.DetectContentType(buffer)
+	if !strings.HasPrefix(sniffed, "image/") {
+		writeBadRequest(w, "file is not a valid PNG, JPG or WEBP image")
+		return
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(buffer))
+	if err != nil {
+		writeBadRequest(w, "file is not a valid PNG, JPG or WEBP image")
+		return
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > maxImageDimension || cfg.Height > maxImageDimension ||
+		int64(cfg.Width)*int64(cfg.Height) > maxImagePixels {
+		writeBadRequest(w, "image dimensions are too large")
+		return
+	}
+
+	img, _, err := image.Decode(bytes.NewReader(buffer))
+	if err != nil {
+		writeBadRequest(w, "file is not a valid PNG, JPG or WEBP image")
+		return
+	}
+
+	// Re-encode to a clean PNG. This strips EXIF/metadata, drops any embedded
+	// payloads, normalizes colour, and guarantees no script/SVG injection.
+	var clean bytes.Buffer
+	if err := png.Encode(&clean, img); err != nil {
+		writeError(w, err)
+		return
+	}
+	cleanBytes := clean.Bytes()
+
+	main, highlight := dominantColours(cleanBytes)
+
+	name := newID(kind) + ".png"
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, cleanBytes, 0o644); err != nil {
 		writeError(w, err)
 		return
 	}
 
-	main, highlight := dominantColours(buffer)
 	url := fmt.Sprintf("/uploads/%s/%s", kind, name)
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"url": url, "path": url, "kind": kind,

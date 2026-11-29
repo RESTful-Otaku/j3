@@ -103,8 +103,8 @@ import { LOCALES } from '../lib/i18n';
 
 {#if !docsRoute}<NavShell />{/if}
 {#if !docsRoute}<DemoReplay />{/if}
-<label class="field" style="margin-left:14px; margin-right:8px;">Language</label>
-  <select bind:value={locale} on:change={(e)=>{document.documentElement.lang=e.target.value; document.documentElement.dir=(LOCALES.find(l=>l.id===e.target.value)?.dir)||"ltr";}}>
+<label class="field" style="margin-left:14px; margin-right:8px;">Language
+  <select bind:value={locale} on:change={(e)=>{const t=e.target as HTMLSelectElement;document.documentElement.lang=t.value; document.documentElement.dir=(LOCALES.find(l=>l.id===t.value)?.dir)||"ltr";}}>
     {#each LOCALES as l}<option value={l.id}>{l.label}</option>{/each}
   </select>
 </label>

@@ -5,7 +5,8 @@
   export let fallback: string = '';
   export let clubColour: string = '#64748b';
 
-  $: hasPhoto = src && src.trim() !== '';
+  let failed = false;
+  $: hasPhoto = !failed && !!src && src.trim() !== '';
 </script>
 
 <div class="portrait-wrapper" style="--portrait-size: {size};">
@@ -13,12 +14,12 @@
     <img
       class="portrait-photo"
       src={src}
+      loading="lazy"
+      decoding="async"
       alt={label}
       width={size}
       height={size}
-      on:error={(e) => {
-        // Fallback handled by CSS if image fails
-      }}
+      on:error={() => { failed = true; }}
     />
   {:else}
     <span

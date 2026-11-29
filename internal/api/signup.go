@@ -18,6 +18,7 @@ import (
 	"github.com/restful-otaku/j3/internal/auth"
 	"github.com/restful-otaku/j3/internal/rules"
 	"github.com/restful-otaku/j3/internal/units"
+	"github.com/restful-otaku/j3/internal/validate"
 )
 
 type signupRequest struct {
@@ -66,6 +67,8 @@ func newID(prefix string) string {
 
 func decodeJSON(r *http.Request, target any) error {
 	decoder := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
+	// Reject unknown fields: silently dropping a typo'd key is silent data loss.
+	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
 		return fmt.Errorf("invalid JSON: %w", err)
 	}
@@ -207,8 +210,14 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, err.Error())
 		return
 	}
-	if strings.TrimSpace(req.Name) == "" {
+	req.Name = validate.Name(req.Name)
+	req.Email = validate.Email(req.Email)
+	if req.Name == "" {
 		writeBadRequest(w, "name is required")
+		return
+	}
+	if !validate.ValidEmail(req.Email) {
+		writeBadRequest(w, "a valid email is required")
 		return
 	}
 	if _, err := mail.ParseAddress(req.Email); err != nil {

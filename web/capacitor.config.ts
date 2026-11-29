@@ -10,6 +10,9 @@ const config: CapacitorConfig = {
   webDir: 'build',
   server: {
     androidScheme: 'http',
+    // venue LAN servers are plain-HTTP on a trusted network; production should
+    // use HTTPS + restrict cleartext in AndroidManifest (network_security_config).
+    cleartext: true,
   },
 };
 

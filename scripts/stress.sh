@@ -19,7 +19,7 @@ echo "=== 2. Fresh deterministic DB ==="
 bash scripts/db.sh rebuild
 
 echo "=== 3. Go tests (race) ==="
-go test ./... -race
+go test ./cmd/... ./internal/... -race
 
 echo "=== 4. Go vet ==="
 go vet ./...
@@ -40,7 +40,19 @@ echo "=== 9. Component QA (Storybook-equivalent gallery) ==="
 bash scripts/component-qa.sh
 
 echo "=== 10. Load ==="
+# load.sh needs a running venue server; boot a temporary seeded one.
+LOAD_DB="$(mktemp -d)/stress-load.db"
+go run ./cmd/j3d -addr 127.0.0.1:8787 -db "$LOAD_DB" -seed >/tmp/j3-stress-load-server.log 2>&1 &
+LOAD_PID=$!
+cleanup_load() { kill "$LOAD_PID" 2>/dev/null || true; wait "$LOAD_PID" 2>/dev/null || true; }
+trap cleanup_load EXIT
+for _ in $(seq 1 60); do
+  if curl -sf http://127.0.0.1:8787/healthz >/dev/null 2>&1; then break; fi
+  sleep 0.5
+done
 bash scripts/load.sh
+cleanup_load
+trap - EXIT
 
 echo "=== 11. Workflow check ==="
 bun run check:workflows

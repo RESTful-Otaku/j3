@@ -116,19 +116,39 @@ function enqueueOfflineWrite(url: string, init?: RequestInit): void {
   const entries = loadOutbox(); entries.push(entry); saveOutbox(entries);
 }
 
+let flushing = false;
 export async function flushOutbox(): Promise<number> {
+  if (flushing) return 0;
   const entries = loadOutbox();
   if (entries.length === 0) return 0;
-  const remaining: OutboxEntry[] = [];
-  for (const entry of entries) {
-    try {
-      const headers = await authorisedHeaders({ method: entry.method, body: entry.body ?? undefined });
-      const resp = await fetch(apiUrl(entry.url), { method: entry.method, headers, body: entry.body ?? undefined });
-      if (!resp.ok && resp.status !== 409) remaining.push(entry);
-    } catch { remaining.push(entry); }
-  }
-  saveOutbox(remaining);
-  return entries.length - remaining.length;
+  flushing = true;
+  let flushed = 0;
+  try {
+    const remaining: OutboxEntry[] = [];
+    for (const entry of entries) {
+      try {
+        const headers = await authorisedHeaders({ method: entry.method, body: entry.body ?? undefined });
+        headers.set('Idempotency-Key', entry.id);
+        const resp = await fetch(apiUrl(entry.url), { method: entry.method, headers, body: entry.body ?? undefined });
+        if (resp.ok || resp.status === 409 || resp.status === 422) { flushed++; } else { remaining.push(entry); }
+      } catch { remaining.push(entry); }
+    }
+    saveOutbox(remaining);
+    dispatchOutboxChange(remaining.length);
+    return flushed;
+  } finally { flushing = false; }
+}
+
+function dispatchOutboxChange(size: number): void {
+  try { window.dispatchEvent(new CustomEvent('j3-outbox-change', { detail: { size } })); } catch { /* ignore */ }
+}
+
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let retryAttempts = 0;
+export function scheduleOutboxRetry(): void {
+  if (retryTimer) return;
+  const delay = Math.min(30_000, 1000 * 2 ** retryAttempts++);
+  retryTimer = setTimeout(() => { retryTimer = null; void flushOutbox().then(() => { retryAttempts = 0; }).catch(() => scheduleOutboxRetry()); }, delay);
 }
 
 export function outboxSize(): number { return loadOutbox().length; }
@@ -641,6 +661,7 @@ async function send(url: string, init: RequestInit | undefined, headers: Headers
       const m = (init?.method || 'GET').toUpperCase();
       if (m !== 'GET' && m !== 'HEAD') {
         enqueueOfflineWrite(url, init);
+        scheduleOutboxRetry();
         return jsonResponse({ ok: true, status: 'queued-offline', queued: true });
       }
     }
@@ -654,6 +675,12 @@ async function send(url: string, init: RequestInit | undefined, headers: Headers
     if (local) return local;
     const write = await offlineWriteResponse(url, init);
     if (write) return write;
+  }
+  // server reachable: drain outbox; queue writes on transient 5xx for retry
+  const method = (init?.method || 'GET').toUpperCase();
+  if (!response.ok && response.status >= 500 && method !== 'GET' && method !== 'HEAD' && !offlineDemoEnabled()) {
+    enqueueOfflineWrite(url, init);
+    scheduleOutboxRetry();
   }
   if (response.ok) { void flushOutbox().catch(() => {}); }
   return response;

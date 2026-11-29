@@ -125,7 +125,8 @@ incidents, notifications, media, exports.
   same-origin `/api` proxy (SSE-safe), `full`/`okami`/`clean`/`light`/`dev` modes and `j3d simulate`.
   Simulated fights use catalogue point values (typical totals 10–40) and instant-win submissions.
 - **Not yet wired (external dependency)**: payments/waivers, VAR, full content translation,
-  physical-device install, venue hardware tuning, offline write outbox.
+  physical-device install, venue hardware tuning. (Offline read-cache + **write outbox** `j3-write-outbox`
+  shipped, D-086; idempotency-key hardening recommended — `docs/PRODUCTION_AUDIT.md`.)
 
 ## 7. Auth & authority chain
 
@@ -174,7 +175,7 @@ incidents, notifications, media, exports.
 
 Deterministic golden/property tests; 401 boundary and route-parity tests; Playwright + axe on all
 routes; smoke + load + race + build + generated-type parity green; docs synced; no known bad
-states. Offline write outbox remains a future enhancement.
+states. Offline read-cache + `j3-write-outbox` shipped (D-086); idempotency-key hardening recommended (`docs/PRODUCTION_AUDIT.md`).
 
 ## 11. Decision log (compressed)
 
@@ -188,7 +189,7 @@ states. Offline write outbox remains a future enhancement.
 | D-054–D-058 | CI mobile builds produce installable Android QA APK, iOS simulator app and signed real-device IPA when Apple secrets exist; emulator/simulator runtime smoke is required; QA builds self-seed and auto-login as admin; white-label title comes from event config; PolyForm Noncommercial 1.0.0 with attribution; Oracle Always Free A1 recommended for free prod/staging. |
 | D-059–D-063 | One shared theme store; pure-white light, high-contrast dark gray and loud Street Fighter themes; organiser title/logo/banner/primary/secondary overrides applied from event tokens with computed readable ink; safe `.env.example` plus least-privilege workflows; `v*` tags publish versioned hosted APK/`.app` built with public `J3_SERVER_URL`, with signing secrets optional rather than release-blocking. |
 | D-064–D-068 | GitHub releases publish only source, Linux server binary, versioned APK and iOS simulator `.app.zip`; Street Fighter is the default theme and dark ink keeps its neon gradient readable; nav is drag-resizable with a strong active border and banners use `contain`; demo replay is a shared global playhead with pause/restart/scrub and derived Mat/Table/Bracket/Ceremony state; standings/team rankings/kata reads are event-scoped and public-safe so tables never 500. |
-| D-069–D-074 | Global Live/Simulated nav toggle with URL/localStorage persistence and a replay widget on every view; full event-by-event `/simulate` console; containerised Docker/Podman QA stack with static web proxy, one-shot seed/sim jobs and `j3d simulate`; `golang:1.27.1-alpine` pin to avoid the modernc sqlite compiler ICE; SSE `state.changed` invalidations for every operational view; deterministic full medal set per category/discipline/event type including kata, with manual overrides and recompute. |
+| D-069–D-074 | Global Live/Simulated nav toggle with URL/localStorage persistence and a replay widget on every view; full event-by-event `/simulate` console; containerised Docker/Podman QA stack with static web proxy, one-shot seed/sim jobs and `j3d simulate`; `golang` pinned (1.27.4-alpine; patched stdlib vulns; verified modernc build + `govulncheck` clean); SSE `state.changed` invalidations for every operational view; deterministic full medal set per category/discipline/event type including kata, with manual overrides and recompute. |
 | D-075 | Hosted CI is free-only: every job in every workflow is gated to public-repo visibility and `check:workflows` enforces it, so the private repo never requests a paid or 10× runner; local QA auto-detects a *working* Docker/Podman daemon and falls back to free host ports. |
 | D-076 | Seeded events default to Red vs White corner labels/colours applied across mat, official, details, brackets, overlay and replay; stable `red`/`blue` scoring slots keep audit deterministic. |
 | D-077 | Hosted Android smoke waits for adb `sys.boot_completed` and the package manager, retries APK installs, launches via `am start` with a monkey fallback, tolerates `pidof` misses under `pipefail`, and treats `uiautomator` dumps as diagnostics while gating on screenshot/logcat. |
@@ -222,7 +223,13 @@ Rationale and status for older decisions remain in git history; all listed decis
 
 ## 13. Change log (recent)
 
-- **2026-11-27 — /event + Storybook**: event-config JSON lowerCamel + safe keyed blocks; no 500/each_key; installed Svelte Storybook + J3 stories; `docs/STORYBOOK.md`.
+- **2026-11-29 — Phase 1 hardening**: `internal/validate` pkg (trim/NUL/UTF-8/length/email/clamps/slug) + applied in signup; `decodeJSON`+`demo_auth` `DisallowUnknownFields` + 1 MiB; **uploads** (`DetectContentType`, `DecodeConfig` + `maxImageDimension=12000` + `maxImagePixels=50M`, re-encode clean PNG, write-after-validate, no SVG, `Content-Type`-fix; frontend `accept`); `internal/api/ratelimit.go` per-IP token bucket + `429` + sensitive-path budget + `J3_RATE_LIMIT*` + `-race`; **session** `POST /api/v1/auth/refresh` rotation + revoke-on-password-change + `/logout` + `/logout-all`; **security headers** `X-Frame-Options:DENY` + `Referrer-Policy:no-referrer` + **HSTS** + tighter CSP + CORS `*` demo-only + nginx; **`log/slog` access+panic + `X-Request-ID` + `/metrics`** + `/readyz` no-leak + `recover()`; SSE backpressure verified + `http.Flusher` preserved; migrations verified; OpenAPI+type parity. See `docs/PRODUCTION_AUDIT.md`. All gates green.
+
+- **2026-11-29 — Deep sanity & polish pass**: repaired in-progress staged work that broke `svelte-check` (audit `expandedId` type, broken `Pagination` import, incomplete audit-page restructure; settings page restored nested-label layout matching CSS + removed unused selectors + a11y label/control association); fixed audit pagination (`$: page = 1` reset bug → `clampPage`, working page-size, expand toggle); restored audit `.entry` + Before/After expansion; restored brand-logo `J3` fallback + `onerror` fallback and `loading=lazy` on portraits + fighter-image error swap; `FighterPortrait` failed-image handling; settings auto-apply on `change` with silent persist + explicit Save toast; `http.MaxBytesReader` on remaining unbounded JSON body (`demo_auth`). All gates green: `go test`, `go vet`, `svelte-check` 0/0, 21 unit, 28 storybook, 124 E2E, smoke 81, workflows, storybook build, web+server+podman image builds, QA Docker/Podman `light` stack end-to-end.
+
+- **2026-11-28 — UI polish & QA pass**: squared-off cards/buttons/containers (radius 0) across web+mobile; full-width event banner (`1670:544` aspect-ratio) on public board; fighter cards with photo top, club logo below, name; versus cards (Event/Category/Mat, SCORE vs SCORE Fighter, club logo + name, expanded stats); mat timer bigger (`clamp(3rem,12vw,5rem)`); brackets scrollable horizontally + vertically with horizontal/vertical toggle; movement arrow on table rows; tables/standings with club logo; settings auto-apply on change + language selector in top header; accessibility modes (font scale, contrast, monochrome, dyslexic, reduced motion, density, versus layout) persisted; admin mass-select + delete users + pagination; toasts opaque/top/dismissible/cooldown; admin delete user with confirmation. `build-android:qa` self-seeded QA APK `0.8.0`/build `8002`.
+
+- **2026-11-27 — /event + Storybook**: event-config JSON lowerCamel + safe keyed blocks; no 500/each_key; installed Svelte Storybook + J3 stories; `docs/STORYBOOK.md`. event-config JSON lowerCamel + safe keyed blocks; no 500/each_key; installed Svelte Storybook + J3 stories; `docs/STORYBOOK.md`.
 
 - **2026-11-27 — QA/polish gauntlet**: DB clean/purge/reseed/rebuild; extended deterministic multi-user simulation + `scripts/stress.sh`; Svelte component QA; pagination; `dev-lite`; offline read-cache + **write outbox**; notification fan-out; docs `DB/OFFLINE_SYNC/NOTIFICATIONS/TESTING/AGENT_WORKFLOW`.
 
@@ -315,7 +322,8 @@ public visibility and `check:workflows` enforces it, so no paid or 10× runner c
 visibility changes again. No billing action is needed.
 
 **External-dependency remainder**: payment/waiver gateways, VAR/video integration, full content
-translation, physical-device install, venue projector/LED tuning, offline write outbox.
+translation, physical-device install, venue projector/LED tuning. (Offline read-cache + write outbox
+shipped, D-086; idempotency-key hardening recommended — `docs/PRODUCTION_AUDIT.md`.)
 
 **Next actions**: attach the Pixel and run `adb install -r build/android/j3-demo.apk`; the APK is
 fully offline-seeded, so no venue server is needed. Do not enable billing or branch protection.

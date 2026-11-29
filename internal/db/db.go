@@ -77,3 +77,31 @@ func (d *DB) Migrate() error {
 	}
 	return tx.Commit()
 }
+
+// OpenDriver opens a store for the named driver. Only "sqlite" is implemented
+// today; other drivers are documented as a designed multi-phase refactor in
+// docs/ARCHITECTURE_AND_DEPLOYMENT_PLAN.md and return an explicit error rather
+// than silently misbehaving. Default driver is sqlite; see J3_DB_DRIVER.
+func OpenDriver(driver, dsn string) (*DB, error) {
+	if driver == "" {
+		driver = os.Getenv("J3_DB_DRIVER")
+	}
+	if driver == "" {
+		driver = "sqlite"
+	}
+	switch driver {
+	case "sqlite", "sqlite3":
+		if dsn == "" {
+			dsn = os.Getenv("J3_DB")
+		}
+		if dsn == "" {
+			dsn = "j3.db"
+		}
+		return Open(dsn)
+	case "postgres", "postgresql", "cockroach", "cockroachdb", "mariadb", "mysql",
+		"mongodb", "mongo", "redis", "supabase", "couchbase", "spacetimedb", "eventstoredb":
+		return nil, fmt.Errorf("driver %q is not implemented; see docs/ARCHITECTURE_AND_DEPLOYMENT_PLAN.md (multi-DB is a designed multi-phase refactor, SQLite is the verified default)", driver)
+	default:
+		return nil, fmt.Errorf("unknown db driver %q; supported: sqlite", driver)
+	}
+}

@@ -211,6 +211,47 @@ func (s *Server) verifyLogin(w http.ResponseWriter, r *http.Request) {
 
 // changeOwnPassword lets a freshly bootstrapped owner replace the one-time
 // password printed in the server log without an administrator round-trip.
+func (s *Server) refreshSession(w http.ResponseWriter, r *http.Request) {
+	identity, ok := auth.FromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+		return
+	}
+	old := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	// rotate: invalidate the presented token, issue a fresh one bound to live role
+	role, _ := auth.PersistedRole(identity.Role)
+	buf := make([]byte, 24)
+	_, _ = rand.Read(buf)
+	token := hex.EncodeToString(buf)
+	_, _ = s.Store.ExecContext(r.Context(), `DELETE FROM sessions WHERE token = ?`, old)
+	if _, err := s.Store.ExecContext(r.Context(),
+		`INSERT INTO sessions (token, user_id, role, expires_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+12 hours'))`,
+		token, identity.UserID, role); err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"token": token, "email": ""})
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if token != "" {
+		_, _ = s.Store.ExecContext(r.Context(), `DELETE FROM sessions WHERE token = ?`, token)
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (s *Server) logoutAll(w http.ResponseWriter, r *http.Request) {
+	identity, ok := auth.FromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
+		return
+	}
+	_, _ = s.Store.ExecContext(r.Context(), `DELETE FROM sessions WHERE user_id = ?`, identity.UserID)
+	s.audit(r, "auth.logout_all", "user", identity.UserID, "")
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 func (s *Server) changeOwnPassword(w http.ResponseWriter, r *http.Request) {
 	identity, ok := auth.FromContext(r.Context())
 	if !ok {
@@ -248,6 +289,13 @@ func (s *Server) changeOwnPassword(w http.ResponseWriter, r *http.Request) {
 		UPDATE users SET password_hash = ?, must_change_password = 0,
 		       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
 		string(next), identity.UserID); err != nil {
+		writeError(w, err)
+		return
+	}
+	// Revoke every other session on password change; keep the caller's session.
+	current := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if _, err := s.Store.ExecContext(r.Context(),
+		`DELETE FROM sessions WHERE user_id = ? AND token <> ?`, identity.UserID, current); err != nil {
 		writeError(w, err)
 		return
 	}

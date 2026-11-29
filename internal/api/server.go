@@ -4,7 +4,9 @@ package api
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"log"
+	"fmt"
+	"time"
+	"log/slog"
 	"net/http"
 	"os"
 	"runtime/debug"
@@ -29,6 +31,7 @@ func New(store *db.DB, version string) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /readyz", s.readyz)
+	mux.HandleFunc("GET /metrics", s.metricsHandler)
 	mux.HandleFunc("GET /api/v1/version", s.versionInfo)
 	mux.HandleFunc("GET /api/v1/roles", s.roles)
 	mux.HandleFunc("GET /api/v1/demo", s.demo)
@@ -90,6 +93,9 @@ func New(store *db.DB, version string) *Server {
 	mux.HandleFunc("POST /api/v1/auth/reset", s.completeReset)
 	mux.HandleFunc("POST /api/v1/auth/reset/request", s.requestReset)
 	mux.HandleFunc("POST /api/v1/auth/password", s.changeOwnPassword)
+	mux.HandleFunc("POST /api/v1/auth/logout", s.logout)
+	mux.HandleFunc("POST /api/v1/auth/logout-all", s.logoutAll)
+	mux.HandleFunc("POST /api/v1/auth/refresh", s.refreshSession)
 	mux.HandleFunc("GET /api/v1/invites", s.listInvites)
 	mux.HandleFunc("POST /api/v1/invites", s.createInvite)
 	mux.HandleFunc("POST /api/v1/invites/accept", s.acceptInvite)
@@ -118,7 +124,9 @@ func New(store *db.DB, version string) *Server {
 	_ = os.MkdirAll("data/uploads", 0o755)
 	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("data/uploads"))))
 	mux.HandleFunc("GET /", s.root)
-	s.handler = s.middleware(mux)
+	authLimiter := newRateLimiter(envInt("J3_RATE_LIMIT_AUTH_PER_MIN", 30), envInt("J3_RATE_LIMIT_AUTH_BURST", 10))
+	generalLimiter := newRateLimiter(envInt("J3_RATE_LIMIT_PER_MIN", 600), envInt("J3_RATE_LIMIT_BURST", 100))
+	s.handler = rateLimitMiddleware(s.idempotencyMiddleware(s.middleware(mux)), authLimiter, generalLimiter)
 	return s
 }
 
@@ -128,6 +136,16 @@ func (s *Server) Handler() http.Handler { return s.handler }
 // allowedCORSOrigin echoes a configured origin (or a comma-separated list)
 // only when the request actually comes from one of them. `*` keeps the old
 // demo behaviour of reflecting any single origin.
+const contentSecurityPolicy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+
+func isSecureRequest(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	// honor reverse-proxy TLS termination
+	return strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
 func allowedCORSOrigin(r *http.Request) string {
 	requestOrigin := r.Header.Get("Origin")
 	if requestOrigin == "" {
@@ -135,7 +153,11 @@ func allowedCORSOrigin(r *http.Request) string {
 	}
 	for _, configured := range strings.Split(os.Getenv("J3_CORS_ORIGIN"), ",") {
 		configured = strings.TrimSpace(configured)
-		if configured == "*" || configured == requestOrigin {
+		// `*` is only honoured in demo mode; production requires an explicit allowlist.
+		if configured == "*" && demoMode() {
+			return requestOrigin
+		}
+		if configured == requestOrigin {
 			return requestOrigin
 		}
 	}
@@ -144,16 +166,34 @@ func allowedCORSOrigin(r *http.Request) string {
 
 func (s *Server) middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		serverMetrics.inFlight.Add(1)
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		w = rec
+		defer func() {
+			serverMetrics.inFlight.Add(-1)
+			dur := time.Since(start)
+			serverMetrics.observe(rec.status, dur)
+			slog.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status,
+				"dur_ms", dur.Milliseconds(), "request_id", rec.Header().Get("X-Request-ID"))
+		}()
 		// A handler bug must never take down a live venue or leak a stack trace
 		// to a display. Log it and return a predictable JSON error instead.
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				log.Printf("panic serving %s %s: %v\n%s", r.Method, r.URL.Path, recovered, debug.Stack())
+				serverMetrics.panics.Add(1)
+				slog.Error("panic serving request", "method", r.Method, "path", r.URL.Path, "panic", fmt.Sprint(recovered), "stack", string(debug.Stack()))
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
 			}
 		}()
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
+		// HSTS only over HTTPS; harmless on plain-HTTP venue LANs (browsers ignore it there).
+		if isSecureRequest(r) {
+			w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
 		if origin := allowedCORSOrigin(r); origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
@@ -202,6 +242,16 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func envInt(key string, def int) int {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		var n int
+		if _, err := fmt.Sscanf(v, "%d", &n); err == nil {
+			return n
+		}
+	}
+	return def
 }
 
 func requestID() string {
