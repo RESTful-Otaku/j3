@@ -149,7 +149,7 @@ docs/ → docs/{architecture,deployment,api,...}
 ## 8. Phased multi-stage action plan
 
 **Phase A — stop & verify** [partly done]: keep SQLite green; `PRODUCTION_AUDIT` + this doc; **no blind DB swap**.
-**Phase B — storage port:** `internal/storage` interfaces; SQLite adapter extracted from `internal/api` SQL; **no behaviour change**; `storagetest`; `-race`+E2E+`stress` green.
+**Phase B — storage port:** `internal/storage` interfaces; SQLite adapter extracted from `internal/api` SQL; **no behaviour change**; `storagetest`; `-race`+E2E+`stress` green. **STARTED:** `internal/storage` **ports** (`DB`/`Tx`/`Queryer`/`Execer`/`Rows`/`Row`/`Result`, `Migrate`/`Tx`/`Ping`/`Driver`/`Close`, no `*sql.DB` in the port); **`internal/storage/sqlite`** verified adapter over existing `internal/db`; **`internal/storage/storagetest.RunContract`** DB-agnostic contract suite (Migrate/Ping/CRUD/ErrNoRows/RowsAffected/**Tx commit + rollback**) run **`-race` green**. **`db.OpenDriver`** + `J3_DB_DRIVER`. **Remaining:** move `internal/api` off `s.Store.*` + inline SQL onto ports incrementally (128 sites), no big-bang; keep green.
 **Phase C — Postgres adapter:** `J3_DB_DRIVER=postgres`; dialect + `migrations/postgres`; **`storagetest` both DBs**; concurrency `-race`; keep SQLite default. (Cockroach via PG.)
 **Phase D — optional accelerators:** Redis cache + shared rate-limit + shared SSE + shared idempotency; Litestream→S3; EventStoreDB append for `FightEvents`/audit projection **[optional]**. (Mongo/Spacetime/Couchbase only if redesign accepted.)
 **Phase E — turn-key deploy:** `j3d up`; `scripts/install.sh` + systemd; `compose` profiles; `scripts/deploy-*`; **Terraform AWS/Azure/GCP/DO**; Caddy HTTPS; cloud-init; `reset-app`; `doctor`.
@@ -161,7 +161,7 @@ docs/ → docs/{architecture,deployment,api,...}
 
 ## 9. Honest scope for THIS submission
 
-- **[IMPLEMENTED]**: §1 + §5 hardening + §6 partial + turn-key SQLite + Podman + Android QA + `govulncheck/bun audit clean` + `go1.27.4` + `schema_migrations` + `awards` tests + `Idempotency-Key`. All gates green.
+- **[IMPLEMENTED]**: §1 + §5 hardening + §6 partial + turn-key SQLite + Podman + Android QA + `govulncheck/bun audit clean` + `go1.27.4` + `schema_migrations` + `awards` tests + `Idempotency-Key`. **Phase B started:** `internal/storage` ports + `storage/sqlite` + `storagetest` contract (`-race`) + `OpenDriver`. All gates green.
 - **[DESIGN]**: multi-DB (§2-§3), turn-key cloud (§4), modularity (§7), phased plan (§8). **No working Postgres/MariaDB/Mongo/Cockroach/Supabase/EventStoreDB/Redis-as-primary.**
 - **[EXTERNAL]**: AWS/Azure/GCP/DO accounts + provisioning; managed DBs; Supabase; external payments/VAR/translation/delivery/hardware; not "free" guarantees.
 - **I will not** commit a half-working multi-DB backend. The **complete understanding + action plan** is recorded here to implement safely, keeping `main` green and `PRODUCTION_AUDIT.md` honest.
