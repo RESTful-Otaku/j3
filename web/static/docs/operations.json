@@ -220,6 +220,28 @@
   {
     "group": "Authentication",
     "method": "POST",
+    "path": "/api/v1/auth/logout",
+    "operationId": "logout",
+    "title": "Invalidate the current session token",
+    "description": "",
+    "auth": true,
+    "parameters": [],
+    "body": ""
+  },
+  {
+    "group": "Authentication",
+    "method": "POST",
+    "path": "/api/v1/auth/logout-all",
+    "operationId": "logoutAll",
+    "title": "Revoke every session for the signed-in account",
+    "description": "",
+    "auth": true,
+    "parameters": [],
+    "body": ""
+  },
+  {
+    "group": "Authentication",
+    "method": "POST",
     "path": "/api/v1/auth/password",
     "operationId": "changeOwnPassword",
     "title": "Replace the signed-in account's one-time or current password",
@@ -227,6 +249,17 @@
     "auth": true,
     "parameters": [],
     "body": "{\n  \"currentPassword\": \"text\",\n  \"newPassword\": \"text\"\n}"
+  },
+  {
+    "group": "Authentication",
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "operationId": "refreshSession",
+    "title": "Rotate the session token (invalidates the presented token)",
+    "description": "",
+    "auth": true,
+    "parameters": [],
+    "body": ""
   },
   {
     "group": "Authentication",
@@ -944,6 +977,17 @@
     "path": "/api/v1/roles",
     "operationId": "roles",
     "title": "RBAC roles and their capabilities",
+    "description": "",
+    "auth": true,
+    "parameters": [],
+    "body": ""
+  },
+  {
+    "group": "Events & displays",
+    "method": "GET",
+    "path": "/metrics",
+    "operationId": "metrics",
+    "title": "Prometheus-style runtime metrics",
     "description": "",
     "auth": true,
     "parameters": [],

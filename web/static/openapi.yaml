@@ -57,6 +57,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
+  /metrics:
+    get:
+      operationId: metrics
+      summary: Prometheus-style runtime metrics
+      responses:
+        '200':
+          description: Metrics in Prometheus text format
+          content:
+            text/plain:
+              schema:
+                type: string
   /api/v1/version:
     get:
       operationId: version
@@ -617,6 +628,35 @@ paths:
                 $ref: '#/components/schemas/Session'
         '404':
           description: Disabled or unknown user
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Invalidate the current session token
+      responses:
+        '200':
+          description: Logged out
+  /api/v1/auth/logout-all:
+    post:
+      operationId: logoutAll
+      summary: Revoke every session for the signed-in account
+      responses:
+        '200':
+          description: All sessions revoked
+        '401':
+          description: Authentication required
+  /api/v1/auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Rotate the session token (invalidates the presented token)
+      responses:
+        '200':
+          description: New token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Authentication required
   /api/v1/auth/password:
     post:
       operationId: changeOwnPassword

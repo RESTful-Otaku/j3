@@ -13,12 +13,17 @@ import (
 	"strings"
 
 	"github.com/restful-otaku/j3/internal/auth"
+	"github.com/restful-otaku/j3/internal/storage"
+	"github.com/restful-otaku/j3/internal/storage/sqlite"
 	"github.com/restful-otaku/j3/internal/db"
 )
 
 // Server holds dependencies for the venue HTTP API.
 type Server struct {
 	Store     *db.DB
+	// Storage is the persistence PORT (internal/storage); Store is kept for
+	// incremental migration. Both wrap the same underlying DB.
+	Storage   storage.DB
 	Version   string
 	Hub       *LiveHub
 	testToken string // enabled only from _test.go; bypasses bearer lookup in in-process tests
@@ -27,7 +32,7 @@ type Server struct {
 
 // New builds a server with its middleware chain.
 func New(store *db.DB, version string) *Server {
-	s := &Server{Store: store, Version: version, Hub: newLiveHub()}
+	s := &Server{Store: store, Version: version, Hub: newLiveHub(), Storage: sqlite.Wrap(store)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /readyz", s.readyz)
