@@ -88,3 +88,58 @@ func TestTieBreakChain(t *testing.T) {
 		t.Fatalf("identical athletes should tie: %d", got)
 	}
 }
+
+func FuzzWithByes(f *testing.F) {
+	f.Add(uint8(1), uint8(3))
+	f.Add(uint8(5), uint8(0))
+	f.Add(uint8(9), uint8(7))
+	f.Fuzz(func(t *testing.T, count uint8, salt uint8) {
+		n := int(count%40) + 1
+		ids := make([]string, n)
+		for i := range ids {
+			ids[i] = fmt.Sprintf("f%02d-%d", i, salt)
+		}
+		field := rules.WithByes(ids)
+		if len(field)&(len(field)-1) != 0 {
+			t.Fatalf("field size %d is not a power of two", len(field))
+		}
+		seen := map[string]bool{}
+		for _, id := range field {
+			if id == "BYE" {
+				continue
+			}
+			if seen[id] {
+				t.Fatalf("duplicate entrant %q", id)
+			}
+			seen[id] = true
+		}
+		if len(seen) != n {
+			t.Fatalf("lost entrants: %d of %d", len(seen), n)
+		}
+		if len(ids) > 2 {
+			// The two top seeds must never meet in round one.
+			for i := 0; i+1 < len(field); i += 2 {
+				if field[i] == ids[0] && field[i+1] == ids[1] || field[i] == ids[1] && field[i+1] == ids[0] {
+					t.Fatalf("top two seeds paired in round one: %v", field)
+				}
+			}
+		}
+	})
+}
+
+func FuzzTieBreak(f *testing.F) {
+	f.Add(uint8(2), uint8(1), uint8(9), uint8(6), uint8(1), uint8(0))
+	f.Add(uint8(0), uint8(3), uint8(0), uint8(4), uint8(0), uint8(0))
+	f.Fuzz(func(t *testing.T, aw, bw, ap, bp, as, bs uint8) {
+		a := rules.TieBreakStats{Wins: int(aw % 5), PointsScored: int(ap % 30), Submissions: int(as % 5), PointsConceded: int(bp % 30)}
+		b := rules.TieBreakStats{Wins: int(bw % 5), PointsScored: int(bp % 30), Submissions: int(bs % 5), PointsConceded: int(ap % 30)}
+		ab := rules.TieBreak(a, b, nil)
+		ba := rules.TieBreak(b, a, nil)
+		if ab != -ba {
+			t.Fatalf("tie-break is not antisymmetric: %d vs %d", ab, ba)
+		}
+		if ab == 0 && (a.Wins != b.Wins || a.Submissions != b.Submissions || a.PointsScored != b.PointsScored || a.PointsConceded != b.PointsConceded) {
+			t.Fatalf("distinct records compared equal: %+v %+v", a, b)
+		}
+	})
+}

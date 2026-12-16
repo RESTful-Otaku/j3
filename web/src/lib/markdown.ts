@@ -27,8 +27,13 @@ function escapeHtml(value: string): string {
 
 function inline(value: string): string {
   const escaped = escapeHtml(value);
-  return escaped
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
+  // Protect code spans first: emphasis must never rewrite `J3_OWNER_EMAIL`.
+  const code: string[] = [];
+  const tokenised = escaped.replace(/`([^`]+)`/g, (_match, body: string) => {
+    code.push(body);
+    return `\u0000code${code.length - 1}\u0000`;
+  });
+  const formatted = tokenised
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/_([^_]+)_/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, href: string) => {
@@ -36,6 +41,7 @@ function inline(value: string): string {
       const external = safe.startsWith('http') ? ' target="_blank" rel="noreferrer"' : '';
       return `<a href="${escapeHtml(safe)}"${external}>${label}</a>`;
     });
+  return formatted.replace(/\u0000code(\d+)\u0000/g, (_match, index: string) => `<code>${code[Number(index)]}</code>`);
 }
 
 function isBlockStart(line: string): boolean {
@@ -102,7 +108,13 @@ export function renderMarkdown(source: string): string {
     }
 
     if (line.startsWith('|') && /^\|?[\s:|-]+\|?\s*$/.test(lines[i + 1] ?? '')) {
-      const cells = (row: string) => row.split('|').map((cell) => cell.trim()).filter(Boolean);
+      // Keep empty middle cells: filtering them shifted every later column.
+      const cells = (row: string) => {
+        const parts = row.split('|');
+        if (parts.length > 0 && parts[0].trim() === '') parts.shift();
+        if (parts.length > 0 && parts[parts.length - 1].trim() === '') parts.pop();
+        return parts.map((cell) => cell.trim());
+      };
       const head = cells(line);
       i += 2;
       const rows: string[][] = [];

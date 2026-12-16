@@ -97,3 +97,24 @@ func TestSimulationStats(t *testing.T) {
 		t.Fatalf("standings = %d, want 50", len(result.Standings))
 	}
 }
+
+func TestExtendedSimulationDeterministicAcrossScales(t *testing.T) {
+	// Local, regional and international field sizes must all stay reproducible
+	// and internally consistent (the same seed always yields the same stream).
+	for _, fighters := range []int{12, 50, 120} {
+		first := simulator.RunExtended(42, fighters, 6, 0, 12)
+		second := simulator.RunExtended(42, fighters, 6, 0, 12)
+		if fmt.Sprint(first) != fmt.Sprint(second) {
+			t.Fatalf("fighters %d: extended simulation is not deterministic", fighters)
+		}
+		if !first.VerifyOK {
+			t.Fatalf("fighters %d: verifyOK = false", fighters)
+		}
+		if first.Fighters != fighters || first.Mutations == 0 || len(first.Stream) != first.Mutations {
+			t.Fatalf("fighters %d: unexpected result shape %+v", fighters, first)
+		}
+		if first.Final.Bouts == nil {
+			t.Fatalf("fighters %d: no final snapshot", fighters)
+		}
+	}
+}

@@ -84,6 +84,12 @@ func ReconcileTx(ctx context.Context, tx *sql.Tx, eventID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	// A manual override replaces the derived podium for its division, so the
+	// same gold medal is never shown twice.
+	manualGroups, err := loadManualGroups(ctx, tx, eventID)
+	if err != nil {
+		return 0, err
+	}
 
 	slots := []slot{}
 	seenGroup := map[string]bool{}
@@ -114,6 +120,9 @@ func ReconcileTx(ctx context.Context, tx *sql.Tx, eventID string) (int, error) {
 		}
 	}
 	for key, table := range groupFighters {
+		if manualGroups[key] {
+			continue
+		}
 		parts := strings.Split(key, "|")
 		bronze := 1
 		if dualBronze[parts[1]] {
@@ -141,6 +150,9 @@ func ReconcileTx(ctx context.Context, tx *sql.Tx, eventID string) (int, error) {
 		kataGroups[groupKey] = append(kataGroups[groupKey], score)
 	}
 	for key, rows := range kataGroups {
+		if manualGroups[key] {
+			continue
+		}
 		parts := strings.Split(key, "|")
 		sort.SliceStable(rows, func(i, j int) bool {
 			if rows[i].score != rows[j].score {
@@ -168,7 +180,7 @@ func ReconcileTx(ctx context.Context, tx *sql.Tx, eventID string) (int, error) {
 	for _, category := range categories {
 		for _, discipline := range disciplines {
 			key := category.id + "|" + discipline.id + "|" + classify(discipline.name)
-			if seenGroup[key] {
+			if seenGroup[key] || manualGroups[key] {
 				continue
 			}
 			seenGroup[key] = true
@@ -212,6 +224,27 @@ func ReconcileTx(ctx context.Context, tx *sql.Tx, eventID string) (int, error) {
 		}
 	}
 	return len(slots), nil
+}
+
+// loadManualGroups returns the category|discipline|eventType groups that an
+// organiser has overridden by hand.
+func loadManualGroups(ctx context.Context, tx *sql.Tx, eventID string) (map[string]bool, error) {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT DISTINCT COALESCE(category_id,''), COALESCE(discipline_id,''), COALESCE(event_type,'')
+		FROM medals WHERE event_id = ? AND source = 'manual'`, eventID)
+	if err != nil {
+		return nil, fmt.Errorf("load manual medals: %w", err)
+	}
+	defer rows.Close()
+	groups := map[string]bool{}
+	for rows.Next() {
+		var category, discipline, eventType string
+		if err := rows.Scan(&category, &discipline, &eventType); err != nil {
+			return nil, err
+		}
+		groups[category+"|"+discipline+"|"+eventType] = true
+	}
+	return groups, rows.Err()
 }
 
 func loadCategories(ctx context.Context, tx *sql.Tx, eventID string) ([]category, error) {

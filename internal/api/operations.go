@@ -216,10 +216,20 @@ func (s *Server) importEntries(w http.ResponseWriter, r *http.Request) {
 		if gender == "" {
 			gender = "open"
 		}
+		// Belt may arrive as a rank id or a human label.
+		var beltID any
+		if strings.TrimSpace(row.Belt) != "" {
+			var found string
+			if err := tx.QueryRowContext(r.Context(),
+				`SELECT id FROM belt_ranks WHERE id = ? OR lower(label) = lower(?) LIMIT 1`,
+				strings.TrimSpace(row.Belt), strings.TrimSpace(row.Belt)).Scan(&found); err == nil {
+				beltID = found
+			}
+		}
 		if _, err := tx.ExecContext(r.Context(), `
 			INSERT INTO fighters (id, tenant_id, club_id, belt_rank_id, display_name, date_of_birth, weight_kg, gender)
-			VALUES (?, 'demo-tenant', NULLIF(?,''), NULLIF(?,''), ?, ?, ?, ?)`,
-			newID("f"), clubID, row.Belt, row.Name, row.DOB, row.WeightKg, gender); err != nil {
+			VALUES (?, 'demo-tenant', NULLIF(?,''), ?, ?, ?, ?, ?)`,
+			newID("f"), clubID, beltID, row.Name, row.DOB, row.WeightKg, gender); err != nil {
 			writeError(w, err)
 			return
 		}
@@ -228,6 +238,6 @@ func (s *Server) importEntries(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	s.audit(r, "import.entries", "event", "ev-demo", fmt.Sprintf(`{"rows":%d}`, len(body.Rows)))
+	s.audit(r, "import.entries", "event", s.defaultEventID(r), fmt.Sprintf(`{"rows":%d}`, len(body.Rows)))
 	writeJSON(w, http.StatusCreated, map[string]any{"imported": len(body.Rows)})
 }

@@ -40,6 +40,24 @@ func (s *Server) requireAssigned(w http.ResponseWriter, r *http.Request, action 
 	return true
 }
 
+// contestLocked stops officials from mutating a contest whose result is final.
+// Organisers may still correct it (their actions are audited).
+func (s *Server) contestLocked(w http.ResponseWriter, r *http.Request, fightID string) bool {
+	if identity, ok := auth.FromContext(r.Context()); ok &&
+		(identity.Role == auth.RoleAdmin || identity.Role == auth.RoleTournamentRunner) {
+		return false
+	}
+	var state string
+	if err := s.Store.QueryRowContext(r.Context(), `SELECT state FROM fights WHERE id = ?`, fightID).Scan(&state); err != nil {
+		return false
+	}
+	if state == "complete" || state == "forfeit" {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "contest is already complete"})
+		return true
+	}
+	return false
+}
+
 type liveEvent struct {
 	Type    string `json:"type"`
 	FightID string `json:"fightId"`
@@ -256,6 +274,9 @@ func (s *Server) startFight(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, id) {
 		return
 	}
+	if s.contestLocked(w, r, id) {
+		return
+	}
 	var body timerRequest
 	_ = decodeJSON(r, &body)
 	seconds := body.Seconds
@@ -292,6 +313,9 @@ func (s *Server) resumeFight(w http.ResponseWriter, r *http.Request) {
 func (s *Server) setRunning(w http.ResponseWriter, r *http.Request, value int, action string) {
 	id := r.PathValue("id")
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, id) {
+		return
+	}
+	if s.contestLocked(w, r, id) {
 		return
 	}
 	_, err := s.Store.ExecContext(r.Context(), `
@@ -333,6 +357,9 @@ func (s *Server) addFightEvent(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, id) {
 		return
 	}
+	if s.contestLocked(w, r, id) {
+		return
+	}
 	var body scoreRequest
 	if err := decodeJSON(r, &body); err != nil {
 		writeBadRequest(w, err.Error())
@@ -340,6 +367,13 @@ func (s *Server) addFightEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Corner != "red" && body.Corner != "blue" {
 		writeBadRequest(w, "corner must be red or blue")
+		return
+	}
+	// Resolve catalogue selections against the event's configured rule set
+	// BEFORE validating the kind: a catalogue submission or penalty must be
+	// allowed to set its own kind. Legacy callers sending raw points keep working.
+	if err := s.resolveScoringInput(r.Context(), id, &body); err != nil {
+		writeBadRequest(w, err.Error())
 		return
 	}
 	kind := body.Kind
@@ -350,10 +384,7 @@ func (s *Server) addFightEvent(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, "unknown event kind")
 		return
 	}
-	// Resolve catalogue selections against the event's configured rule set.
-	// Legacy callers that send raw points/technique strings keep working.
 	body.Kind = kind
-	s.resolveScoringInput(r.Context(), id, &body)
 	if body.Points < -10 || body.Points > 100 {
 		writeBadRequest(w, "points must be between -10 and 100")
 		return
@@ -388,6 +419,9 @@ func (s *Server) addFightEvent(w http.ResponseWriter, r *http.Request) {
 func (s *Server) startHold(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, id) {
+		return
+	}
+	if s.contestLocked(w, r, id) {
 		return
 	}
 	var body struct {
@@ -429,6 +463,9 @@ func (s *Server) undoFightEvent(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, id) {
 		return
 	}
+	if s.contestLocked(w, r, id) {
+		return
+	}
 	var nullableSeq sql.NullInt64
 	if err := s.Store.QueryRowContext(r.Context(),
 		`SELECT MAX(seq) FROM score_events WHERE fight_id = ?`, id).Scan(&nullableSeq); err != nil {
@@ -440,6 +477,12 @@ func (s *Server) undoFightEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	seq := int(nullableSeq.Int64)
+	var kind string
+	if err := s.Store.QueryRowContext(r.Context(),
+		`SELECT kind FROM score_events WHERE fight_id = ? AND seq = ?`, id, seq).Scan(&kind); err != nil {
+		writeError(w, err)
+		return
+	}
 	// Delete the current maximum in one statement and check the row count, so
 	// two simultaneous undos cannot both claim to have removed the same event.
 	res, err := s.Store.ExecContext(r.Context(),
@@ -452,7 +495,20 @@ func (s *Server) undoFightEvent(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "state changed; retry"})
 		return
 	}
-	s.audit(r, "fight.undo", "fight", id, fmt.Sprintf(`{"seq":%d}`, seq))
+	// Undo the state the event caused, not just the ledger row.
+	switch kind {
+	case "hold":
+		_, _ = s.Store.ExecContext(r.Context(),
+			`UPDATE fight_state SET hold_seconds = 0, hold_corner = '' WHERE fight_id = ?`, id)
+	case "technical", "forfeit":
+		_, _ = s.Store.ExecContext(r.Context(), `
+			UPDATE fights SET state = 'live', outcome = '', completed_at = NULL, version = version + 1
+			WHERE id = ? AND state IN ('complete', 'forfeit')`, id)
+	}
+	s.audit(r, "fight.undo", "fight", id, fmt.Sprintf(`{"seq":%d,"kind":%q}`, seq, kind))
+	s.recomputeAwardsForFight(r, id)
+	s.broadcastState("medals")
+	s.broadcastState("standings")
 	s.broadcastFight(r, id, "fight.undo")
 	s.getFightState(w, r)
 }
@@ -464,6 +520,9 @@ type submitRequest struct {
 func (s *Server) submitFight(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, id) {
+		return
+	}
+	if s.contestLocked(w, r, id) {
 		return
 	}
 	var body submitRequest

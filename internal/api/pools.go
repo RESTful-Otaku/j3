@@ -43,7 +43,7 @@ func (s *Server) generatePools(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.EventID == "" {
-		req.EventID = "ev-demo"
+		req.EventID = s.defaultEventID(r)
 	}
 	query := `SELECT e.fighter_id, COALESCE(e.club_id, ''), COALESCE(e.seed, 0)
 		FROM entrants e WHERE e.event_id = ? AND (e.status = 'active' OR e.status IS NULL)`
@@ -136,10 +136,7 @@ func (s *Server) generatePools(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listPoolsHandler(w http.ResponseWriter, r *http.Request) {
-	eventID := r.URL.Query().Get("eventId")
-	if eventID == "" {
-		eventID = "ev-demo"
-	}
+	eventID := s.eventIDFromRequest(r)
 	pools, err := s.listPools(r, eventID)
 	if err != nil {
 		writeError(w, err)

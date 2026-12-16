@@ -38,6 +38,9 @@ func (s *Server) callTechnicalResult(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAssigned(w, r, auth.ActionScoreFight, fightID) {
 		return
 	}
+	if s.contestLocked(w, r, fightID) {
+		return
+	}
 	var body technicalResultRequest
 	if err := decodeJSON(r, &body); err != nil {
 		writeBadRequest(w, err.Error())

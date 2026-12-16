@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { headings, renderMarkdown } from './markdown';
 
 describe('documentation markdown', () => {
+  it('never applies emphasis inside code spans', () => {
+    const html = renderMarkdown('Set `J3_OWNER_EMAIL` and `J3_OWNER_NAME`.');
+    expect(html).toContain('<code>J3_OWNER_EMAIL</code>');
+    expect(html).toContain('<code>J3_OWNER_NAME</code>');
+    expect(html).not.toContain('<em>');
+  });
+
+  it('keeps empty table cells in place', () => {
+    const html = renderMarkdown(['| A | B | C |', '|---|---|---|', '| 1 |  | 3 |'].join('\n'));
+    expect(html).toContain('<td>1</td><td></td><td>3</td>');
+  });
+
   it('renders headings, anchors, code, lists and tables', () => {
     const html = renderMarkdown([
       '# Organiser guide',

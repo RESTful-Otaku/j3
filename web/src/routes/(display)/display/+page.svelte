@@ -12,7 +12,7 @@
     type FightState,
   } from '../../../lib/api';
   import ConfirmDialog from '../../../lib/components/ConfirmDialog.svelte';
-  import { onLiveChange } from '../../../lib/live-updates';
+  import { onLiveChange, subscribeLive } from '../../../lib/live-updates';
 
   let event: EventDisplayInfo | null = null;
   let fights: DemoFight[] = [];
@@ -49,7 +49,7 @@
     const clock = setInterval(() => {
       if (!paused && seconds > 0) seconds -= 1;
     }, 1000);
-    const stopStream = api.eventStream((message) => {
+    const stopStream = subscribeLive((message) => {
       if (message.payload && (message.payload.fightId === selectedId || message.fightId === selectedId)) {
         liveState = message.payload;
       }

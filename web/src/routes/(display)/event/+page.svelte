@@ -23,19 +23,21 @@
   let announcement = '';
   let sending = false;
 
-  onMount(async () => {
-    // Don't hardcode an event id — let the venue pick the active event.
+  async function loadConfig() {
+    error = '';
+    // Let the venue pick the active event; never fall back to another event's
+    // details (that showed Okami data on unrelated deployments).
     try {
       config = await getJson<Config>('/api/v1/demo/event-config');
     } catch (e) {
-      try { config = await getJson<Config>('/api/v1/demo/event-config?eventId=ev-okami'); }
-      catch (e2) { error = e2 instanceof Error ? e2.message : String(e2); }
+      error = e instanceof Error ? e.message : String(e);
     }
     // Officials attendance is best-effort; never let it hide rules/kit.
     try {
       attendance = (await getJson<{ attendance: typeof attendance }>('/api/v1/demo/attendance')).attendance ?? [];
     } catch { attendance = []; }
-  });
+  }
+  onMount(() => { void loadConfig(); });
 
   function ruleData(raw: string) {
     try { return JSON.parse(raw); } catch { return {}; }
@@ -106,7 +108,7 @@
     </div>
   </header>
 
-  {#if error}<div class="card" style="border-color:var(--loss);">{error}</div>{/if}
+  {#if error}<div class="card" style="border-color:var(--loss); display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;"><span>{error}</span><button class="btn" on:click={() => void loadConfig()}>Retry</button></div>{/if}
   {#if !config}<div class="placeholder">Loading event configuration…</div>
   {:else}
     <div class="tabs" style="margin-bottom:18px;">

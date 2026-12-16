@@ -12,10 +12,13 @@ import (
 // forfeitFight records an injury, technical forfeit or disqualification and
 // locks the result so downstream displays and standings stay consistent.
 func (s *Server) forfeitFight(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAction(w, r, "fights", "edit") {
+	fightID := r.PathValue("id")
+	if !s.requireAssigned(w, r, auth.ActionScoreFight, fightID) {
 		return
 	}
-	fightID := r.PathValue("id")
+	if s.contestLocked(w, r, fightID) {
+		return
+	}
 	var body struct {
 		Reason string `json:"reason"`
 		Winner string `json:"winner"`

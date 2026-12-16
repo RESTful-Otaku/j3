@@ -97,16 +97,13 @@ func EnsureFull(store *db.DB) error {
 	if len(semiLosers) >= 2 {
 		matchNo++
 		matches = append(matches, match{"bronze", fmt.Sprintf("full-fight-%02d", matchNo),
-			semiLosers[0], semiLosers[1], "draw", 0})
+			semiLosers[0], semiLosers[1], "win_red", 0})
 	}
 
 	for _, m := range matches {
 		state := "complete"
 		if m.outcome == "" {
 			state = "live"
-		}
-		if m.stage == "bronze" {
-			state = "pending"
 		}
 		stmts = append(stmts, stmt(`INSERT OR IGNORE INTO fights
 			(id, event_id, mat_id, category_id, round_label, red_fighter_id, blue_fighter_id, state, outcome, best_of)

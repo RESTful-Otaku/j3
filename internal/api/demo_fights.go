@@ -71,6 +71,7 @@ func (s *Server) allDemoFights(r *http.Request) ([]demoFight, error) {
 	}
 	defer rows.Close()
 
+	_, authenticated := auth.FromContext(r.Context())
 	fights := []demoFight{}
 	for rows.Next() {
 		var f demoFight
@@ -84,6 +85,11 @@ func (s *Server) allDemoFights(r *http.Request) ([]demoFight, error) {
 			return nil, err
 		}
 		f.Events = []demoFightEvent{}
+		if !authenticated {
+			// Physical attributes are not public data: only signed-in users see them.
+			f.Red.HeightCm, f.Red.WeightKg = 0, 0
+			f.Blue.HeightCm, f.Blue.WeightKg = 0, 0
+		}
 		fights = append(fights, f)
 	}
 	if err := rows.Err(); err != nil {

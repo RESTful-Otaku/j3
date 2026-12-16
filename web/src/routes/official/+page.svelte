@@ -9,7 +9,7 @@
   import { notifySuccess, notifyError } from '../../lib/toast';
   import ConfirmDialog from '../../lib/components/ConfirmDialog.svelte';
   import { guideAction } from '../../lib/guide';
-  import { onLiveChange } from '../../lib/live-updates';
+  import { onLiveChange, subscribeLive } from '../../lib/live-updates';
   import { cornerConfig, type CornerSlot } from '../../lib/event-brand';
 
   let contests: DemoFight[] = [];
@@ -72,7 +72,7 @@
       if (first) selectTechnique(first, data.pointOptions);
     }).catch(() => {});
     const stopKata = livePoll(api.kata, 5000, (data) => (kataPerformances = data.performances));
-    const stopStream = api.eventStream((message) => {
+    const stopStream = subscribeLive((message) => {
       if (message.payload && message.payload.fightId === selected) state = message.payload;
     });
     const clock = setInterval(() => {

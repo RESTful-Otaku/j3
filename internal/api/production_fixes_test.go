@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/restful-otaku/j3/internal/api"
+	"github.com/restful-otaku/j3/internal/techniques"
 )
 
 // The standings query used to join raw fights to entrants, multiplying a
@@ -179,5 +182,228 @@ func TestQueryRespectsTableRBAC(t *testing.T) {
 	runner := sessionToken(t, srv, "u-runner", "tournament_runner")
 	if code := get(runner, "/api/v1/query?table=users"); code != http.StatusOK {
 		t.Fatalf("runner reading users via query = %d, want 200", code)
+	}
+}
+
+func TestContestLocksAfterFinalResult(t *testing.T) {
+	srv := okamiAuthServer(t)
+	official := sessionToken(t, srv, "u-keeper-1", "official")
+	first := postAuthenticatedJSON(t, srv, official, "/api/v1/fights/ok-fight-13/submit", map[string]any{"outcome": "win_red"})
+	if first.Code != http.StatusOK {
+		t.Fatalf("first submit = %d: %s", first.Code, first.Body.String())
+	}
+	second := postAuthenticatedJSON(t, srv, official, "/api/v1/fights/ok-fight-13/submit", map[string]any{"outcome": "win_blue"})
+	if second.Code != http.StatusConflict {
+		t.Fatalf("second submit = %d, want 409 (result locked)", second.Code)
+	}
+	// Organisers retain correction authority.
+	runner := sessionToken(t, srv, "u-tony", "tournament_runner")
+	correction := postAuthenticatedJSON(t, srv, runner, "/api/v1/fights/ok-fight-13/submit", map[string]any{"outcome": "win_blue"})
+	if correction.Code != http.StatusOK {
+		t.Fatalf("organiser correction = %d: %s", correction.Code, correction.Body.String())
+	}
+}
+
+func TestUndoRevertsHoldState(t *testing.T) {
+	srv := okamiAuthServer(t)
+	official := sessionToken(t, srv, "u-keeper-1", "official")
+	hold := postAuthenticatedJSON(t, srv, official, "/api/v1/fights/ok-fight-11/hold", map[string]any{"corner": "red", "seconds": 20})
+	if hold.Code != http.StatusOK {
+		t.Fatalf("hold = %d: %s", hold.Code, hold.Body.String())
+	}
+	var state api.FightStateView
+	if err := json.Unmarshal(hold.Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	if state.HoldSeconds != 20 || state.HoldCorner != "red" {
+		t.Fatalf("hold state = %+v", state)
+	}
+	undo := postAuthenticatedJSON(t, srv, official, "/api/v1/fights/ok-fight-11/undo", map[string]any{})
+	if undo.Code != http.StatusOK {
+		t.Fatalf("undo = %d: %s", undo.Code, undo.Body.String())
+	}
+	if err := json.Unmarshal(undo.Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	if state.HoldSeconds != 0 || state.HoldCorner != "" {
+		t.Fatalf("undo left the hold running: %+v", state)
+	}
+}
+
+func TestCatalogueSelectionIsAuthoritative(t *testing.T) {
+	srv := seededServer(t)
+	var submission techniques.Technique
+	for _, item := range techniques.All() {
+		if item.Kind == "submission" {
+			submission = item
+			break
+		}
+	}
+	if submission.ID == "" {
+		t.Fatal("catalogue has no submission")
+	}
+	// kind omitted on purpose: the catalogue must decide it.
+	rec := postJSON(t, srv, "/api/v1/fights/fight-03/event", map[string]any{
+		"corner": "red", "techniqueId": submission.ID,
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("catalogue event = %d: %s", rec.Code, rec.Body.String())
+	}
+	var state api.FightStateView
+	if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	last := state.Events[len(state.Events)-1]
+	if last.Kind != "submission" {
+		t.Fatalf("catalogue submission recorded as %q, want submission", last.Kind)
+	}
+	bad := postJSON(t, srv, "/api/v1/fights/fight-03/event", map[string]any{
+		"corner": "red", "techniqueId": "not-a-real-technique", "points": 99,
+	})
+	if bad.Code != http.StatusBadRequest {
+		t.Fatalf("unknown technique = %d, want 400", bad.Code)
+	}
+}
+
+func TestKataAdvanceDoesNotDuplicate(t *testing.T) {
+	srv := okamiAuthServer(t)
+	runner := sessionToken(t, srv, "u-tony", "tournament_runner")
+	var fighter string
+	var round int
+	if err := srv.Store.QueryRow(`
+		SELECT fighter_id, round_number FROM kata_performances
+		WHERE event_id = 'ev-okami' AND status = 'complete'
+		ORDER BY round_number DESC LIMIT 1`).Scan(&fighter, &round); err != nil {
+		t.Skipf("Okami seed has no completed kata: %v", err)
+	}
+	// Simulate a fighter already promoted into the next round.
+	if _, err := srv.Store.Exec(`
+		INSERT INTO kata_performances (id, event_id, fighter_id, kata_name, panel_size, round_number, status, total, kata_type)
+		SELECT 'test-kata-existing', event_id, fighter_id, kata_name, panel_size, round_number + 1, 'complete', total, kata_type
+		FROM kata_performances WHERE fighter_id = ? AND round_number = ? LIMIT 1`, fighter, round); err != nil {
+		t.Fatal(err)
+	}
+	rec := postAuthenticatedJSON(t, srv, runner, "/api/v1/demo/kata/advance", map[string]any{"advanceCount": 8})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("advance = %d: %s", rec.Code, rec.Body.String())
+	}
+	var count int
+	if err := srv.Store.QueryRow(`
+		SELECT COUNT(*) FROM kata_performances
+		WHERE event_id = 'ev-okami' AND fighter_id = ? AND round_number = ?`, fighter, round+1).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("fighter duplicated in round %d: %d rows", round+1, count)
+	}
+}
+
+func TestListsDefaultToActiveEvent(t *testing.T) {
+	srv := okamiAuthServer(t)
+	var okamiPools, okamiStages int
+	if err := srv.Store.QueryRow(`SELECT COUNT(*) FROM pools WHERE event_id = 'ev-okami'`).Scan(&okamiPools); err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.Store.QueryRow(`SELECT COUNT(*) FROM bracket_stages WHERE event_id = 'ev-okami'`).Scan(&okamiStages); err != nil {
+		t.Fatal(err)
+	}
+	if okamiPools == 0 && okamiStages == 0 {
+		t.Skip("Okami seed has no pools or bracket stages")
+	}
+	token := sessionToken(t, srv, "u-tony", "tournament_runner")
+	var pools struct {
+		Pools []struct{ ID string } `json:"pools"`
+	}
+	if err := json.Unmarshal(getJSONPath(t, srv, "/api/v1/demo/pools", token).Body.Bytes(), &pools); err != nil {
+		t.Fatal(err)
+	}
+	if len(pools.Pools) != okamiPools {
+		t.Fatalf("pools defaulted to %d entries, want the active event's %d", len(pools.Pools), okamiPools)
+	}
+	var stages struct {
+		Stages []struct{ ID string } `json:"stages"`
+	}
+	if err := json.Unmarshal(getJSONPath(t, srv, "/api/v1/demo/brackets", token).Body.Bytes(), &stages); err != nil {
+		t.Fatal(err)
+	}
+	if len(stages.Stages) != okamiStages {
+		t.Fatalf("brackets defaulted to %d stages, want the active event's %d", len(stages.Stages), okamiStages)
+	}
+}
+
+func TestAnonymousFightFeedHidesPhysicalStats(t *testing.T) {
+	srv := seededAuthServer(t)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/demo/fights", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("anonymous fights = %d", rec.Code)
+	}
+	var body struct {
+		Fights []struct {
+			Red  struct{ HeightCm, WeightKg float64 } `json:"red"`
+			Blue struct{ HeightCm, WeightKg float64 } `json:"blue"`
+		} `json:"fights"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	for _, fight := range body.Fights {
+		if fight.Red.HeightCm != 0 || fight.Red.WeightKg != 0 || fight.Blue.HeightCm != 0 || fight.Blue.WeightKg != 0 {
+			t.Fatalf("anonymous feed exposed physical stats: %+v", fight)
+		}
+	}
+	token := sessionToken(t, srv, "u-runner", "tournament_runner")
+	authed := getJSONPath(t, srv, "/api/v1/demo/fights", token)
+	if err := json.Unmarshal(authed.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	visible := false
+	for _, fight := range body.Fights {
+		if fight.Red.HeightCm != 0 || fight.Red.WeightKg != 0 || fight.Blue.HeightCm != 0 || fight.Blue.WeightKg != 0 {
+			visible = true
+		}
+	}
+	if !visible {
+		t.Fatal("authenticated users lost access to fighter stats")
+	}
+}
+
+func TestManualMedalOverrideReplacesAutoPodium(t *testing.T) {
+	srv := seededServer(t)
+	// Make sure the derived podium exists before overriding it.
+	if rec := postJSON(t, srv, "/api/v1/demo/medals/recompute", map[string]any{}); rec.Code != http.StatusOK {
+		t.Fatalf("initial recompute = %d: %s", rec.Code, rec.Body.String())
+	}
+	var category, discipline, eventType, autoFighter string
+	if err := srv.Store.QueryRow(`
+		SELECT category_id, discipline_id, event_type, fighter_id FROM medals
+		WHERE source = 'auto' AND kind = 'gold' AND category_id IS NOT NULL AND discipline_id IS NOT NULL
+		LIMIT 1`).Scan(&category, &discipline, &eventType, &autoFighter); err != nil {
+		t.Skipf("seed has no auto gold: %v", err)
+	}
+	var manualFighter string
+	if err := srv.Store.QueryRow(`SELECT id FROM fighters WHERE id <> ? ORDER BY id LIMIT 1`, autoFighter).Scan(&manualFighter); err != nil {
+		t.Fatal(err)
+	}
+	rec := postJSON(t, srv, "/api/v1/demo/medals/award", map[string]any{
+		"gold": manualFighter, "category": category, "discipline": discipline, "eventType": eventType,
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("manual award = %d: %s", rec.Code, rec.Body.String())
+	}
+	rec = postJSON(t, srv, "/api/v1/demo/medals/recompute", map[string]any{})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("recompute = %d: %s", rec.Code, rec.Body.String())
+	}
+	var golds int
+	var winner string
+	if err := srv.Store.QueryRow(`
+		SELECT COUNT(*), COALESCE(MAX(fighter_id),'') FROM medals
+		WHERE category_id = ? AND discipline_id = ? AND event_type = ? AND kind = 'gold'`,
+		category, discipline, eventType).Scan(&golds, &winner); err != nil {
+		t.Fatal(err)
+	}
+	if golds != 1 || winner != manualFighter {
+		t.Fatalf("gold medals = %d (winner %q), want exactly the manual override %q", golds, winner, manualFighter)
 	}
 }

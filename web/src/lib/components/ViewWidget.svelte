@@ -5,7 +5,7 @@
     type DemoFight, type FightState, type StandingRow, type AuditEntry,
     type KataPerformance, type PoolView, type BracketStage, type MedalRow,
   } from '../api';
-  import { onLiveChange } from '../live-updates';
+  import { onLiveChange, subscribeLive } from '../live-updates';
 
   export let type = 'clock';
   export let title = '';
@@ -43,7 +43,7 @@
     if (type === 'audit') stops.push(livePoll(api.audit, 8000, (data) => (audit = data.entries)));
     if (type === 'details') stops.push(livePoll(api.event, 10000, (data) => (eventName = data.name)));
     const stopStream = type === 'scoreboard'
-      ? api.eventStream((message) => { if (message.payload) state = message.payload; })
+      ? subscribeLive((message) => { if (message.payload) state = message.payload; })
       : () => {};
     const clock = type === 'clock' ? setInterval(() => (now = new Date()), 1000) : null;
     const stopLive = onLiveChange(['fights', 'brackets', 'standings', 'kata', 'medals', 'officials', 'schedule'], () => {

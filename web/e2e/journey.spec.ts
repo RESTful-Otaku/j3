@@ -101,6 +101,9 @@ test.describe('J3 end-to-end journeys', () => {
     const errors = await expectNoPageErrors(page);
     await page.goto('/brackets');
     await page.getByRole('button', { name: /Build official bracket/ }).click();
+    // The build is confirmed through a dialog; relying on a pre-existing
+    // bracket from another test made this pass by accident.
+    await page.getByRole('dialog').getByRole('button', { name: 'Rebuild bracket' }).click();
     await expect(page.locator('.bracket-column').first()).toBeVisible();
     await expect(page.locator('.bracket-lines path').first()).toBeAttached();
     expect(await page.locator('.bracket-column').count()).toBeGreaterThanOrEqual(4);

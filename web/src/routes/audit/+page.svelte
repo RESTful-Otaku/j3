@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { api, type AuditEntry } from '../../lib/api';
   import Pagination from '../../lib/components/Pagination.svelte';
   import { paginate, clampPage } from '../../lib/paginate';
@@ -11,6 +11,12 @@
   const PAGE_SIZES=[10,15,20,50];
 
   let loadSeq = 0;
+  let filterTimer: ReturnType<typeof setTimeout> | undefined;
+  function onFilterInput() {
+    page = 1;
+    if (filterTimer) clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => void load(), 250);
+  }
   async function load() {
     // Keep the page the user chose: the 4s refresh must not jump to page 1,
     // and a slow older response must not overwrite a newer filter result.
@@ -20,6 +26,7 @@
       if (seq === loadSeq) entries = next;
     } catch { if (seq === loadSeq) entries = []; }
   }
+  onDestroy(() => { if (filterTimer) clearTimeout(filterTimer); });
   onMount(() => {
     void load();
     const handle = setInterval(() => void load(), 4000);
@@ -47,8 +54,8 @@
   <div class="card">
     <div class="section-title"><h2>Filters</h2></div>
     <div class="field-row">
-      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by actor…" bind:value={actor} on:input={() => { page = 1; void load(); }} />
-      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by action…" bind:value={action} on:input={() => { page = 1; void load(); }} />
+      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by actor…" bind:value={actor} on:input={onFilterInput} />
+      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by action…" bind:value={action} on:input={onFilterInput} />
       <button class="btn" on:click={() => void load()}>Refresh</button>
     </div>
   </div>

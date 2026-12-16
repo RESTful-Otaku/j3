@@ -30,6 +30,6 @@ func (s *Server) buildRotation(w http.ResponseWriter, r *http.Request) {
 		body.Mats = []string{"Mat 1"}
 	}
 	pairs := rules.BuildRotation(body.Fighters, body.Mats, body.Rounds)
-	s.audit(r, "rotation.build", "event", "ev-demo", "")
+	s.audit(r, "rotation.build", "event", s.defaultEventID(r), "")
 	writeJSON(w, http.StatusOK, map[string]any{"pairs": pairs, "count": len(pairs)})
 }

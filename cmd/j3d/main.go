@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -74,9 +75,14 @@ func serve() {
 	defer stop()
 	venue := api.New(store, *version)
 	venue.StartClock(ctx)
+	// Requests (notably SSE displays) derive from this base context; cancelling
+	// it lets Shutdown finish immediately instead of waiting for streams.
+	baseCtx, cancelBase := context.WithCancel(context.Background())
+	defer cancelBase()
 	server := &http.Server{
 		Addr:              *addr,
 		Handler:           venue.Handler(),
+		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 		ReadHeaderTimeout: cfg.Timeout,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
@@ -93,6 +99,7 @@ func serve() {
 	}()
 
 	<-ctx.Done()
+	cancelBase()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.Timeout)
 	defer cancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {

@@ -14,6 +14,12 @@
   let filterValue = '';
   let columns: string[] = [];
   let rows: Record<string, unknown>[] = [];
+  let inputTimer: ReturnType<typeof setTimeout> | undefined;
+  function onInput() {
+    offset = 0;
+    if (inputTimer) clearTimeout(inputTimer);
+    inputTimer = setTimeout(() => void load(), 250);
+  }
   let count = 0;
 
   async function load() {
@@ -55,9 +61,9 @@
   <div class="card">
     <div class="controls">
       <select aria-label="Data table" bind:value={table} on:change={changeTable}>{#each tables as item}<option value={item}>{item}</option>{/each}</select>
-      <input bind:value={search} placeholder="Search…" on:input={() => { offset = 0; void load(); }} />
+      <input bind:value={search} placeholder="Search…" on:input={onInput} />
       <select aria-label="Filter column" bind:value={filterColumn}><option value="">Filter column…</option>{#each columns as column}<option value={column}>{column}</option>{/each}</select>
-      <input bind:value={filterValue} placeholder="Value" on:input={() => { offset = 0; void load(); }} />
+      <input bind:value={filterValue} placeholder="Value" on:input={onInput} />
       <select aria-label="Sort column" bind:value={sort} on:change={() => void load()}>{#each columns as column}<option value={column}>Sort: {column}</option>{/each}</select>
       <button class="btn" on:click={() => void load()}>Apply</button>
     </div>

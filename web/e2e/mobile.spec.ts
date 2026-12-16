@@ -17,6 +17,16 @@ test.describe('Mobile navigation & layouts', () => {
     await expect(drawer).toHaveCount(0);
   });
 
+  test('settings is one tap away on a phone', async ({ page }) => {
+    await page.goto('/public');
+    await page.locator('.mobile-bar').getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await page.goto('/public');
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.locator('.mobile-drawer').getByRole('link', { name: /Settings & accessibility/ }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+  });
+
   test('public board phone sections are visible and switch', async ({ page }) => {
     await page.goto('/public');
     // Regression: `class:active` was written inside a quoted class string, so

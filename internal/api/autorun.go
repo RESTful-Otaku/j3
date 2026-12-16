@@ -48,7 +48,7 @@ func (s *Server) autoRun(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAction(w, r, "fights", "edit") {
 		return
 	}
-	const eventID = "ev-demo"
+	eventID := s.defaultEventID(r)
 	rows, err := s.Store.QueryContext(r.Context(), `
 		SELECT c.id, COALESCE(e.n, 0)
 		FROM categories c

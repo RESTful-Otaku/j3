@@ -54,7 +54,7 @@ func (s *Server) buildBracket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.EventID == "" {
-		req.EventID = "ev-demo"
+		req.EventID = s.defaultEventID(r)
 	}
 	if req.TargetPoolSize < 2 {
 		req.TargetPoolSize = 4
@@ -206,10 +206,7 @@ func (s *Server) buildBracket(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listBracketsHandler(w http.ResponseWriter, r *http.Request) {
-	eventID := r.URL.Query().Get("eventId")
-	if eventID == "" {
-		eventID = "ev-demo"
-	}
+	eventID := s.eventIDFromRequest(r)
 	stages, err := s.listBrackets(r, eventID, r.URL.Query().Get("categoryId"))
 	if err != nil {
 		writeError(w, err)

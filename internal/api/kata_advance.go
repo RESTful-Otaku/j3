@@ -31,7 +31,8 @@ func (s *Server) advanceKata(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := s.Store.QueryContext(r.Context(), `
-		SELECT fighter_id, kata_name, panel_size, bunkai_score
+		SELECT fighter_id, kata_name, panel_size, bunkai_score,
+		       COALESCE(category_id,''), COALESCE(discipline_id,''), COALESCE(kata_type,'shitei')
 		FROM kata_performances
 		WHERE event_id = ? AND round_number = ? AND status = 'complete'
 		ORDER BY total DESC, fighter_id ASC LIMIT ?`, eventID, currentRound, body.AdvanceCount)
@@ -40,14 +41,15 @@ func (s *Server) advanceKata(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type promotion struct {
-		fighter, kata string
-		panel         int
-		bunkai        float64
+		fighter, kata, category, discipline, kataType string
+		panel                                         int
+		bunkai                                        float64
 	}
 	promotions := []promotion{}
 	for rows.Next() {
 		var item promotion
-		if err := rows.Scan(&item.fighter, &item.kata, &item.panel, &item.bunkai); err != nil {
+		if err := rows.Scan(&item.fighter, &item.kata, &item.panel, &item.bunkai,
+			&item.category, &item.discipline, &item.kataType); err != nil {
 			rows.Close()
 			writeError(w, err)
 			return
@@ -62,22 +64,39 @@ func (s *Server) advanceKata(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+	advanced := 0
 	for _, item := range promotions {
-		if _, err := tx.ExecContext(r.Context(), `
-			INSERT INTO kata_performances
-			 (id, event_id, fighter_id, kata_name, panel_size, round_number, kata_type, bunkai_score)
-			 VALUES (?, ?, ?, ?, ?, ?, 'shitei', ?)`,
-			newID("kata"), eventID, item.fighter, item.kata, item.panel, currentRound+1, item.bunkai); err != nil {
+		// Idempotent: a fighter already promoted into the next round is not
+		// duplicated by pressing Advance twice.
+		var existing int
+		if err := tx.QueryRowContext(r.Context(), `
+			SELECT COUNT(*) FROM kata_performances
+			WHERE event_id = ? AND round_number = ? AND fighter_id = ?`,
+			eventID, currentRound+1, item.fighter).Scan(&existing); err != nil {
 			writeError(w, err)
 			return
 		}
+		if existing > 0 {
+			continue
+		}
+		if _, err := tx.ExecContext(r.Context(), `
+			INSERT INTO kata_performances
+			 (id, event_id, fighter_id, kata_name, panel_size, round_number, kata_type, bunkai_score,
+			  category_id, discipline_id)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), NULLIF(?, ''))`,
+			newID("kata"), eventID, item.fighter, item.kata, item.panel, currentRound+1,
+			item.kataType, item.bunkai, item.category, item.discipline); err != nil {
+			writeError(w, err)
+			return
+		}
+		advanced++
 	}
 	if err := tx.Commit(); err != nil {
 		writeError(w, err)
 		return
 	}
 	s.audit(r, "kata.advance", "event", eventID,
-		`{"from":`+strconv.Itoa(currentRound)+`,"to":`+strconv.Itoa(currentRound+1)+`,"count":`+strconv.Itoa(len(promotions))+`}`)
+		`{"from":`+strconv.Itoa(currentRound)+`,"to":`+strconv.Itoa(currentRound+1)+`,"count":`+strconv.Itoa(advanced)+`}`)
 	s.broadcastState("kata")
 	_, _ = s.recomputeAwards(r.Context(), eventID)
 	items, err := s.listKata(r)
@@ -86,6 +105,6 @@ func (s *Server) advanceKata(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"advanced": len(promotions), "round": currentRound + 1, "performances": items,
+		"advanced": advanced, "round": currentRound + 1, "performances": items,
 	})
 }

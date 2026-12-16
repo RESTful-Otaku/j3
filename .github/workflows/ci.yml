@@ -138,6 +138,10 @@ jobs:
         with:
           bun-version: 1.4.5
       - name: Start venue server
+        env:
+          # The load gate measures throughput, not the abuse limiter: without
+          # this the 100-request burst is exhausted and the rest return 429.
+          J3_RATE_LIMIT: '0'
         run: |
           go build -o /tmp/j3-load-bin ./cmd/j3d
           /tmp/j3-load-bin -addr 127.0.0.1:8787 -db /tmp/j3-load.db -seed > /tmp/j3-load-server.log 2>&1 &

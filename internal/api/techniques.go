@@ -224,13 +224,13 @@ func resolveTechniquePoints(item techniques.Technique, options []techniquePointO
 // resolveScoringInput makes a catalogue selection authoritative: the server
 // resolves its points, kind and card from the catalogue plus the event's rules
 // so a client cannot award arbitrary points by editing a request.
-func (s *Server) resolveScoringInput(ctx context.Context, fightID string, body *scoreRequest) {
+func (s *Server) resolveScoringInput(ctx context.Context, fightID string, body *scoreRequest) error {
 	if body.TechniqueID == "" {
-		return
+		return nil
 	}
 	item, ok := techniques.ByID(body.TechniqueID)
 	if !ok {
-		return
+		return fmt.Errorf("unknown techniqueId %q", body.TechniqueID)
 	}
 	eventID, err := s.fightEventID(ctx, fightID)
 	if err != nil || eventID == "" {
@@ -249,9 +249,10 @@ func (s *Server) resolveScoringInput(ctx context.Context, fightID string, body *
 	// Explicit negative card values are the configured penalty ladder; keep
 	// them instead of replacing them with a generic scoring option.
 	if item.Kind == "penalty" && body.Points < 0 {
-		return
+		return nil
 	}
 	body.Points = resolveTechniquePoints(item, options, body.PointLabel)
+	return nil
 }
 
 func (s *Server) fightEventID(ctx context.Context, fightID string) (string, error) {

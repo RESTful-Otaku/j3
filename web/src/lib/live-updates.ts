@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { api } from './api';
+import { api, type FightState } from './api';
 import { appMode } from './demo-replay';
 
 export type LiveFrame = {
@@ -9,8 +9,10 @@ export type LiveFrame = {
 };
 
 type Listener = { predicate: (frame: LiveFrame) => boolean; callback: () => void; timer?: number };
+export type RawLiveFrame = { type: string; fightId?: string; payload?: FightState };
 
 const listeners = new Set<Listener>();
+const rawListeners = new Set<(frame: RawLiveFrame) => void>();
 let closeStream: (() => void) | null = null;
 
 function ensureStream() {
@@ -27,6 +29,9 @@ function ensureStream() {
         listener.callback();
       }, 120);
     }
+    for (const listener of rawListeners) {
+      try { listener(frame as unknown as RawLiveFrame); } catch { /* one view must not break the stream */ }
+    }
   });
 }
 
@@ -40,7 +45,24 @@ export function onLiveFrame(
   return () => {
     if (listener.timer !== undefined && typeof window !== 'undefined') window.clearTimeout(listener.timer);
     listeners.delete(listener);
-    if (listeners.size === 0 && closeStream) {
+    if (listeners.size === 0 && rawListeners.size === 0 && closeStream) {
+      closeStream();
+      closeStream = null;
+    }
+  };
+}
+
+/**
+ * Subscribe to raw live frames (score payloads, clock ticks) from the single
+ * shared EventSource. Prefer this over api.eventStream in components: multiple
+ * EventSources exhaust the browser's per-origin connection pool.
+ */
+export function subscribeLive(handler: (frame: RawLiveFrame) => void): () => void {
+  rawListeners.add(handler);
+  ensureStream();
+  return () => {
+    rawListeners.delete(handler);
+    if (listeners.size === 0 && rawListeners.size === 0 && closeStream) {
       closeStream();
       closeStream = null;
     }

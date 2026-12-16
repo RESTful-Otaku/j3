@@ -208,7 +208,16 @@ func TestTechnicalResultRequiresAssignmentAndRecordsReason(t *testing.T) {
 		t.Fatalf("technical event = %+v", last)
 	}
 
-	rec = postAuthenticatedJSON(t, srv, assigned, "/api/v1/fights/ok-fight-17/technical", map[string]any{
+	// A finished contest is locked for officials.
+	rec = postAuthenticatedJSON(t, srv, assigned, "/api/v1/fights/ok-fight-13/technical", map[string]any{
+		"winner": "red", "reason": "cheating",
+	})
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("second technical on a finished contest = %d, want 409: %s", rec.Code, rec.Body.String())
+	}
+
+	// DQ semantics on a still-open contest assigned to the same official.
+	rec = postAuthenticatedJSON(t, srv, assigned, "/api/v1/fights/ok-fight-11/technical", map[string]any{
 		"winner": "red", "reason": "cheating",
 	})
 	if rec.Code != http.StatusOK {

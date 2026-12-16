@@ -4,7 +4,7 @@
   import { notifySuccess, notifyError } from '../../../lib/toast';
   import { guideAction } from '../../../lib/guide';
   import ConfirmDialog from '../../../lib/components/ConfirmDialog.svelte';
-  import { onLiveChange } from '../../../lib/live-updates';
+  import { onLiveChange, subscribeLive } from '../../../lib/live-updates';
   import { cornerConfig } from '../../../lib/event-brand';
 
   let event: EventDisplayInfo | null = null;
@@ -36,7 +36,7 @@
       fights = data.fights;
       if (!selected) selected = pickFight(data.fights);
     });
-    const stopStream = api.eventStream((message) => {
+    const stopStream = subscribeLive((message) => {
       if (message.payload && message.payload.fightId === selected) state = message.payload;
     });
     const stopLive = onLiveChange(['fights', 'officials'], () => {

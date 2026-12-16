@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { initials, winnerCorner } from '../../../lib/format';
   import { phoneLimit } from '../../../lib/responsive';
+  import { readableInk } from '../../../lib/event-brand';
   import { api, livePoll, type PoolView, type DemoFight } from '../../../lib/api';
   import { notifySuccess, notifyError } from '../../../lib/toast';
   import ConfirmDialog from '../../../lib/components/ConfirmDialog.svelte';
@@ -61,7 +62,7 @@
         <div style="display:grid; gap:8px; margin-top:12px;">
           {#each pool.members as member (member.id)}
             <div style="display:flex; align-items:center; gap:10px;">
-              <span class="portrait tiny" style="background:{member.clubColour};">{initials(member.name)}</span>
+              <span class="portrait tiny" style="background:{member.clubColour}; color:{readableInk(member.clubColour)};">{initials(member.name)}</span>
               <span style="flex:1;"><strong>{member.name}</strong><br /><span class="muted small">{member.club || 'Independent'} · {member.belt}</span></span>
               <span class="small muted">#{member.seed}</span>
             </div>
@@ -107,5 +108,5 @@
 />
 
 <style>
-  .portrait.tiny { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; color:#fff; font-size:.74rem; font-weight:800; }
+  .portrait.tiny { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; font-size:.74rem; font-weight:800; }
 </style>
