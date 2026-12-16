@@ -8112,11 +8112,11 @@
       },
       {
         "id": "medal-ev-okami|ok-age-teen|ok-disc-kata|kata|silver|1",
-        "fighterId": "ok-f05",
-        "name": "Kai Sato",
-        "club": "Okami Jiu Jitsu",
-        "clubColour": "#b91c1c",
-        "avatarPath": "/media/fighter_5.jpg",
+        "fighterId": "ok-f16",
+        "name": "Mei Wilson",
+        "club": "Coastal Martial Arts",
+        "clubColour": "#7c3aed",
+        "avatarPath": "/media/fighter_4.jpg",
         "kind": "silver",
         "categoryId": "ok-age-teen",
         "category": "Teens 11-15",
@@ -8352,11 +8352,11 @@
       },
       {
         "id": "medal-ev-okami|ok-age-adult|ok-disc-weapons|kata|gold|0",
-        "fighterId": "ok-f16",
-        "name": "Mei Wilson",
-        "club": "Coastal Martial Arts",
-        "clubColour": "#7c3aed",
-        "avatarPath": "/media/fighter_4.jpg",
+        "fighterId": "ok-f09",
+        "name": "Noah Ito",
+        "club": "Okami Jiu Jitsu",
+        "clubColour": "#b91c1c",
+        "avatarPath": "/media/fighter_3.jpg",
         "kind": "gold",
         "categoryId": "ok-age-adult",
         "category": "Adults 18+",
@@ -10700,178 +10700,6 @@
   "/api/v1/demo/pools": {
     "pools": [
       {
-        "id": "ok-pool-randori-1",
-        "name": "Randori 6-9 · Pool A",
-        "members": [
-          {
-            "id": "ok-f08",
-            "name": "Sofia Davis",
-            "club": "Coastal Martial Arts",
-            "clubColour": "#7c3aed",
-            "clubLogo": "/media/club_logo_4.jpg",
-            "avatarPath": "Black",
-            "belt": "/media/fighter_2.jpg",
-            "seed": 8
-          },
-          {
-            "id": "ok-f07",
-            "name": "Riku Khan",
-            "club": "Lincoln Jiu Jitsu",
-            "clubColour": "#16a34a",
-            "clubLogo": "/media/club_logo_3.jpg",
-            "avatarPath": "Brown",
-            "belt": "/media/fighter_1.jpg",
-            "seed": 7
-          },
-          {
-            "id": "ok-f06",
-            "name": "Ella Wilson",
-            "club": "Skegness Dojo",
-            "clubColour": "#2563eb",
-            "clubLogo": "/media/club_logo_2.jpg",
-            "avatarPath": "Purple",
-            "belt": "/media/fighter_6.jpg",
-            "seed": 6
-          },
-          {
-            "id": "ok-f05",
-            "name": "Kai Sato",
-            "club": "Okami Jiu Jitsu",
-            "clubColour": "#b91c1c",
-            "clubLogo": "/media/club_logo_1.jpg",
-            "avatarPath": "Blue",
-            "belt": "/media/fighter_5.jpg",
-            "seed": 5
-          },
-          {
-            "id": "ok-f04",
-            "name": "Yui Brown",
-            "club": "Coastal Martial Arts",
-            "clubColour": "#7c3aed",
-            "clubLogo": "/media/club_logo_4.jpg",
-            "avatarPath": "Green",
-            "belt": "/media/fighter_4.jpg",
-            "seed": 4
-          },
-          {
-            "id": "ok-f03",
-            "name": "Aiden Mori",
-            "club": "Lincoln Jiu Jitsu",
-            "clubColour": "#16a34a",
-            "clubLogo": "/media/club_logo_3.jpg",
-            "avatarPath": "Orange",
-            "belt": "/media/fighter_3.jpg",
-            "seed": 3
-          },
-          {
-            "id": "ok-f02",
-            "name": "Mika Smith",
-            "club": "Skegness Dojo",
-            "clubColour": "#2563eb",
-            "clubLogo": "/media/club_logo_2.jpg",
-            "avatarPath": "Yellow",
-            "belt": "/media/fighter_2.jpg",
-            "seed": 2
-          },
-          {
-            "id": "ok-f01",
-            "name": "Haruto Tanaka",
-            "club": "Okami Jiu Jitsu",
-            "clubColour": "#b91c1c",
-            "clubLogo": "/media/club_logo_1.jpg",
-            "avatarPath": "White",
-            "belt": "/media/fighter_1.jpg",
-            "seed": 1
-          }
-        ]
-      },
-      {
-        "id": "ok-pool-ground-1",
-        "name": "Ground 10-14 · Pool A",
-        "members": [
-          {
-            "id": "ok-f08",
-            "name": "Sofia Davis",
-            "club": "Coastal Martial Arts",
-            "clubColour": "#7c3aed",
-            "clubLogo": "/media/club_logo_4.jpg",
-            "avatarPath": "Black",
-            "belt": "/media/fighter_2.jpg",
-            "seed": 8
-          },
-          {
-            "id": "ok-f07",
-            "name": "Riku Khan",
-            "club": "Lincoln Jiu Jitsu",
-            "clubColour": "#16a34a",
-            "clubLogo": "/media/club_logo_3.jpg",
-            "avatarPath": "Brown",
-            "belt": "/media/fighter_1.jpg",
-            "seed": 7
-          },
-          {
-            "id": "ok-f06",
-            "name": "Ella Wilson",
-            "club": "Skegness Dojo",
-            "clubColour": "#2563eb",
-            "clubLogo": "/media/club_logo_2.jpg",
-            "avatarPath": "Purple",
-            "belt": "/media/fighter_6.jpg",
-            "seed": 6
-          },
-          {
-            "id": "ok-f05",
-            "name": "Kai Sato",
-            "club": "Okami Jiu Jitsu",
-            "clubColour": "#b91c1c",
-            "clubLogo": "/media/club_logo_1.jpg",
-            "avatarPath": "Blue",
-            "belt": "/media/fighter_5.jpg",
-            "seed": 5
-          },
-          {
-            "id": "ok-f04",
-            "name": "Yui Brown",
-            "club": "Coastal Martial Arts",
-            "clubColour": "#7c3aed",
-            "clubLogo": "/media/club_logo_4.jpg",
-            "avatarPath": "Green",
-            "belt": "/media/fighter_4.jpg",
-            "seed": 4
-          },
-          {
-            "id": "ok-f03",
-            "name": "Aiden Mori",
-            "club": "Lincoln Jiu Jitsu",
-            "clubColour": "#16a34a",
-            "clubLogo": "/media/club_logo_3.jpg",
-            "avatarPath": "Orange",
-            "belt": "/media/fighter_3.jpg",
-            "seed": 3
-          },
-          {
-            "id": "ok-f02",
-            "name": "Mika Smith",
-            "club": "Skegness Dojo",
-            "clubColour": "#2563eb",
-            "clubLogo": "/media/club_logo_2.jpg",
-            "avatarPath": "Yellow",
-            "belt": "/media/fighter_2.jpg",
-            "seed": 2
-          },
-          {
-            "id": "ok-f01",
-            "name": "Haruto Tanaka",
-            "club": "Okami Jiu Jitsu",
-            "clubColour": "#b91c1c",
-            "clubLogo": "/media/club_logo_1.jpg",
-            "avatarPath": "White",
-            "belt": "/media/fighter_1.jpg",
-            "seed": 1
-          }
-        ]
-      },
-      {
         "id": "ok-pool-cont-1",
         "name": "Continuous Fighting · Pool A",
         "members": [
@@ -11044,173 +10872,173 @@
         ]
       },
       {
-        "id": "ok-pool-randori-2",
-        "name": "Randori 6-9 · Pool B",
+        "id": "ok-pool-randori-1",
+        "name": "Randori 6-9 · Pool A",
         "members": [
           {
-            "id": "ok-f16",
-            "name": "Mei Wilson",
+            "id": "ok-f08",
+            "name": "Sofia Davis",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Black",
-            "belt": "/media/fighter_4.jpg",
+            "belt": "/media/fighter_2.jpg",
             "seed": 8
           },
           {
-            "id": "ok-f15",
-            "name": "Owen Sato",
+            "id": "ok-f07",
+            "name": "Riku Khan",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Brown",
-            "belt": "/media/fighter_3.jpg",
+            "belt": "/media/fighter_1.jpg",
             "seed": 7
           },
           {
-            "id": "ok-f14",
-            "name": "Amara Brown",
+            "id": "ok-f06",
+            "name": "Ella Wilson",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Purple",
-            "belt": "/media/fighter_2.jpg",
+            "belt": "/media/fighter_6.jpg",
             "seed": 6
           },
           {
-            "id": "ok-f13",
-            "name": "Taro Mori",
+            "id": "ok-f05",
+            "name": "Kai Sato",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "Blue",
-            "belt": "/media/fighter_1.jpg",
+            "belt": "/media/fighter_5.jpg",
             "seed": 5
           },
           {
-            "id": "ok-f12",
-            "name": "Nina Smith",
+            "id": "ok-f04",
+            "name": "Yui Brown",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Green",
-            "belt": "/media/fighter_6.jpg",
+            "belt": "/media/fighter_4.jpg",
             "seed": 4
           },
           {
-            "id": "ok-f11",
-            "name": "Leo Tanaka",
+            "id": "ok-f03",
+            "name": "Aiden Mori",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Orange",
-            "belt": "/media/fighter_5.jpg",
+            "belt": "/media/fighter_3.jpg",
             "seed": 3
           },
           {
-            "id": "ok-f10",
-            "name": "Aiko Moore",
+            "id": "ok-f02",
+            "name": "Mika Smith",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Yellow",
-            "belt": "/media/fighter_4.jpg",
+            "belt": "/media/fighter_2.jpg",
             "seed": 2
           },
           {
-            "id": "ok-f09",
-            "name": "Noah Ito",
+            "id": "ok-f01",
+            "name": "Haruto Tanaka",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "White",
-            "belt": "/media/fighter_3.jpg",
+            "belt": "/media/fighter_1.jpg",
             "seed": 1
           }
         ]
       },
       {
-        "id": "ok-pool-ground-2",
-        "name": "Ground 10-14 · Pool B",
+        "id": "ok-pool-ground-1",
+        "name": "Ground 10-14 · Pool A",
         "members": [
           {
-            "id": "ok-f16",
-            "name": "Mei Wilson",
+            "id": "ok-f08",
+            "name": "Sofia Davis",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Black",
-            "belt": "/media/fighter_4.jpg",
+            "belt": "/media/fighter_2.jpg",
             "seed": 8
           },
           {
-            "id": "ok-f15",
-            "name": "Owen Sato",
+            "id": "ok-f07",
+            "name": "Riku Khan",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Brown",
-            "belt": "/media/fighter_3.jpg",
+            "belt": "/media/fighter_1.jpg",
             "seed": 7
           },
           {
-            "id": "ok-f14",
-            "name": "Amara Brown",
+            "id": "ok-f06",
+            "name": "Ella Wilson",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Purple",
-            "belt": "/media/fighter_2.jpg",
+            "belt": "/media/fighter_6.jpg",
             "seed": 6
           },
           {
-            "id": "ok-f13",
-            "name": "Taro Mori",
+            "id": "ok-f05",
+            "name": "Kai Sato",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "Blue",
-            "belt": "/media/fighter_1.jpg",
+            "belt": "/media/fighter_5.jpg",
             "seed": 5
           },
           {
-            "id": "ok-f12",
-            "name": "Nina Smith",
+            "id": "ok-f04",
+            "name": "Yui Brown",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Green",
-            "belt": "/media/fighter_6.jpg",
+            "belt": "/media/fighter_4.jpg",
             "seed": 4
           },
           {
-            "id": "ok-f11",
-            "name": "Leo Tanaka",
+            "id": "ok-f03",
+            "name": "Aiden Mori",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Orange",
-            "belt": "/media/fighter_5.jpg",
+            "belt": "/media/fighter_3.jpg",
             "seed": 3
           },
           {
-            "id": "ok-f10",
-            "name": "Aiko Moore",
+            "id": "ok-f02",
+            "name": "Mika Smith",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Yellow",
-            "belt": "/media/fighter_4.jpg",
+            "belt": "/media/fighter_2.jpg",
             "seed": 2
           },
           {
-            "id": "ok-f09",
-            "name": "Noah Ito",
+            "id": "ok-f01",
+            "name": "Haruto Tanaka",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "White",
-            "belt": "/media/fighter_3.jpg",
+            "belt": "/media/fighter_1.jpg",
             "seed": 1
           }
         ]
@@ -11388,173 +11216,173 @@
         ]
       },
       {
-        "id": "ok-pool-randori-3",
-        "name": "Randori 6-9 · Pool C",
+        "id": "ok-pool-randori-2",
+        "name": "Randori 6-9 · Pool B",
         "members": [
           {
-            "id": "ok-f24",
-            "name": "Grace Brown",
+            "id": "ok-f16",
+            "name": "Mei Wilson",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Black",
-            "belt": "/media/fighter_6.jpg",
+            "belt": "/media/fighter_4.jpg",
             "seed": 8
           },
           {
-            "id": "ok-f23",
-            "name": "Sota Mori",
+            "id": "ok-f15",
+            "name": "Owen Sato",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Brown",
-            "belt": "/media/fighter_5.jpg",
+            "belt": "/media/fighter_3.jpg",
             "seed": 7
           },
           {
-            "id": "ok-f22",
-            "name": "Emma Smith",
+            "id": "ok-f14",
+            "name": "Amara Brown",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Purple",
-            "belt": "/media/fighter_4.jpg",
+            "belt": "/media/fighter_2.jpg",
             "seed": 6
           },
           {
-            "id": "ok-f21",
-            "name": "Ravi Tanaka",
+            "id": "ok-f13",
+            "name": "Taro Mori",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "Blue",
-            "belt": "/media/fighter_3.jpg",
+            "belt": "/media/fighter_1.jpg",
             "seed": 5
           },
           {
-            "id": "ok-f20",
-            "name": "Lily Moore",
+            "id": "ok-f12",
+            "name": "Nina Smith",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Green",
-            "belt": "/media/fighter_2.jpg",
+            "belt": "/media/fighter_6.jpg",
             "seed": 4
           },
           {
-            "id": "ok-f19",
-            "name": "Hiro Ito",
+            "id": "ok-f11",
+            "name": "Leo Tanaka",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Orange",
-            "belt": "/media/fighter_1.jpg",
+            "belt": "/media/fighter_5.jpg",
             "seed": 3
           },
           {
-            "id": "ok-f18",
-            "name": "Zara Davis",
+            "id": "ok-f10",
+            "name": "Aiko Moore",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Yellow",
-            "belt": "/media/fighter_6.jpg",
+            "belt": "/media/fighter_4.jpg",
             "seed": 2
           },
           {
-            "id": "ok-f17",
-            "name": "JUnit Khan",
+            "id": "ok-f09",
+            "name": "Noah Ito",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "White",
-            "belt": "/media/fighter_5.jpg",
+            "belt": "/media/fighter_3.jpg",
             "seed": 1
           }
         ]
       },
       {
-        "id": "ok-pool-ground-3",
-        "name": "Ground 10-14 · Pool C",
+        "id": "ok-pool-ground-2",
+        "name": "Ground 10-14 · Pool B",
         "members": [
           {
-            "id": "ok-f24",
-            "name": "Grace Brown",
+            "id": "ok-f16",
+            "name": "Mei Wilson",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Black",
-            "belt": "/media/fighter_6.jpg",
+            "belt": "/media/fighter_4.jpg",
             "seed": 8
           },
           {
-            "id": "ok-f23",
-            "name": "Sota Mori",
+            "id": "ok-f15",
+            "name": "Owen Sato",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Brown",
-            "belt": "/media/fighter_5.jpg",
+            "belt": "/media/fighter_3.jpg",
             "seed": 7
           },
           {
-            "id": "ok-f22",
-            "name": "Emma Smith",
+            "id": "ok-f14",
+            "name": "Amara Brown",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Purple",
-            "belt": "/media/fighter_4.jpg",
+            "belt": "/media/fighter_2.jpg",
             "seed": 6
           },
           {
-            "id": "ok-f21",
-            "name": "Ravi Tanaka",
+            "id": "ok-f13",
+            "name": "Taro Mori",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "Blue",
-            "belt": "/media/fighter_3.jpg",
+            "belt": "/media/fighter_1.jpg",
             "seed": 5
           },
           {
-            "id": "ok-f20",
-            "name": "Lily Moore",
+            "id": "ok-f12",
+            "name": "Nina Smith",
             "club": "Coastal Martial Arts",
             "clubColour": "#7c3aed",
             "clubLogo": "/media/club_logo_4.jpg",
             "avatarPath": "Green",
-            "belt": "/media/fighter_2.jpg",
+            "belt": "/media/fighter_6.jpg",
             "seed": 4
           },
           {
-            "id": "ok-f19",
-            "name": "Hiro Ito",
+            "id": "ok-f11",
+            "name": "Leo Tanaka",
             "club": "Lincoln Jiu Jitsu",
             "clubColour": "#16a34a",
             "clubLogo": "/media/club_logo_3.jpg",
             "avatarPath": "Orange",
-            "belt": "/media/fighter_1.jpg",
+            "belt": "/media/fighter_5.jpg",
             "seed": 3
           },
           {
-            "id": "ok-f18",
-            "name": "Zara Davis",
+            "id": "ok-f10",
+            "name": "Aiko Moore",
             "club": "Skegness Dojo",
             "clubColour": "#2563eb",
             "clubLogo": "/media/club_logo_2.jpg",
             "avatarPath": "Yellow",
-            "belt": "/media/fighter_6.jpg",
+            "belt": "/media/fighter_4.jpg",
             "seed": 2
           },
           {
-            "id": "ok-f17",
-            "name": "JUnit Khan",
+            "id": "ok-f09",
+            "name": "Noah Ito",
             "club": "Okami Jiu Jitsu",
             "clubColour": "#b91c1c",
             "clubLogo": "/media/club_logo_1.jpg",
             "avatarPath": "White",
-            "belt": "/media/fighter_5.jpg",
+            "belt": "/media/fighter_3.jpg",
             "seed": 1
           }
         ]
@@ -11648,6 +11476,178 @@
       {
         "id": "ok-pool-spar-3",
         "name": "Sparring 16+ · Pool C",
+        "members": [
+          {
+            "id": "ok-f24",
+            "name": "Grace Brown",
+            "club": "Coastal Martial Arts",
+            "clubColour": "#7c3aed",
+            "clubLogo": "/media/club_logo_4.jpg",
+            "avatarPath": "Black",
+            "belt": "/media/fighter_6.jpg",
+            "seed": 8
+          },
+          {
+            "id": "ok-f23",
+            "name": "Sota Mori",
+            "club": "Lincoln Jiu Jitsu",
+            "clubColour": "#16a34a",
+            "clubLogo": "/media/club_logo_3.jpg",
+            "avatarPath": "Brown",
+            "belt": "/media/fighter_5.jpg",
+            "seed": 7
+          },
+          {
+            "id": "ok-f22",
+            "name": "Emma Smith",
+            "club": "Skegness Dojo",
+            "clubColour": "#2563eb",
+            "clubLogo": "/media/club_logo_2.jpg",
+            "avatarPath": "Purple",
+            "belt": "/media/fighter_4.jpg",
+            "seed": 6
+          },
+          {
+            "id": "ok-f21",
+            "name": "Ravi Tanaka",
+            "club": "Okami Jiu Jitsu",
+            "clubColour": "#b91c1c",
+            "clubLogo": "/media/club_logo_1.jpg",
+            "avatarPath": "Blue",
+            "belt": "/media/fighter_3.jpg",
+            "seed": 5
+          },
+          {
+            "id": "ok-f20",
+            "name": "Lily Moore",
+            "club": "Coastal Martial Arts",
+            "clubColour": "#7c3aed",
+            "clubLogo": "/media/club_logo_4.jpg",
+            "avatarPath": "Green",
+            "belt": "/media/fighter_2.jpg",
+            "seed": 4
+          },
+          {
+            "id": "ok-f19",
+            "name": "Hiro Ito",
+            "club": "Lincoln Jiu Jitsu",
+            "clubColour": "#16a34a",
+            "clubLogo": "/media/club_logo_3.jpg",
+            "avatarPath": "Orange",
+            "belt": "/media/fighter_1.jpg",
+            "seed": 3
+          },
+          {
+            "id": "ok-f18",
+            "name": "Zara Davis",
+            "club": "Skegness Dojo",
+            "clubColour": "#2563eb",
+            "clubLogo": "/media/club_logo_2.jpg",
+            "avatarPath": "Yellow",
+            "belt": "/media/fighter_6.jpg",
+            "seed": 2
+          },
+          {
+            "id": "ok-f17",
+            "name": "JUnit Khan",
+            "club": "Okami Jiu Jitsu",
+            "clubColour": "#b91c1c",
+            "clubLogo": "/media/club_logo_1.jpg",
+            "avatarPath": "White",
+            "belt": "/media/fighter_5.jpg",
+            "seed": 1
+          }
+        ]
+      },
+      {
+        "id": "ok-pool-randori-3",
+        "name": "Randori 6-9 · Pool C",
+        "members": [
+          {
+            "id": "ok-f24",
+            "name": "Grace Brown",
+            "club": "Coastal Martial Arts",
+            "clubColour": "#7c3aed",
+            "clubLogo": "/media/club_logo_4.jpg",
+            "avatarPath": "Black",
+            "belt": "/media/fighter_6.jpg",
+            "seed": 8
+          },
+          {
+            "id": "ok-f23",
+            "name": "Sota Mori",
+            "club": "Lincoln Jiu Jitsu",
+            "clubColour": "#16a34a",
+            "clubLogo": "/media/club_logo_3.jpg",
+            "avatarPath": "Brown",
+            "belt": "/media/fighter_5.jpg",
+            "seed": 7
+          },
+          {
+            "id": "ok-f22",
+            "name": "Emma Smith",
+            "club": "Skegness Dojo",
+            "clubColour": "#2563eb",
+            "clubLogo": "/media/club_logo_2.jpg",
+            "avatarPath": "Purple",
+            "belt": "/media/fighter_4.jpg",
+            "seed": 6
+          },
+          {
+            "id": "ok-f21",
+            "name": "Ravi Tanaka",
+            "club": "Okami Jiu Jitsu",
+            "clubColour": "#b91c1c",
+            "clubLogo": "/media/club_logo_1.jpg",
+            "avatarPath": "Blue",
+            "belt": "/media/fighter_3.jpg",
+            "seed": 5
+          },
+          {
+            "id": "ok-f20",
+            "name": "Lily Moore",
+            "club": "Coastal Martial Arts",
+            "clubColour": "#7c3aed",
+            "clubLogo": "/media/club_logo_4.jpg",
+            "avatarPath": "Green",
+            "belt": "/media/fighter_2.jpg",
+            "seed": 4
+          },
+          {
+            "id": "ok-f19",
+            "name": "Hiro Ito",
+            "club": "Lincoln Jiu Jitsu",
+            "clubColour": "#16a34a",
+            "clubLogo": "/media/club_logo_3.jpg",
+            "avatarPath": "Orange",
+            "belt": "/media/fighter_1.jpg",
+            "seed": 3
+          },
+          {
+            "id": "ok-f18",
+            "name": "Zara Davis",
+            "club": "Skegness Dojo",
+            "clubColour": "#2563eb",
+            "clubLogo": "/media/club_logo_2.jpg",
+            "avatarPath": "Yellow",
+            "belt": "/media/fighter_6.jpg",
+            "seed": 2
+          },
+          {
+            "id": "ok-f17",
+            "name": "JUnit Khan",
+            "club": "Okami Jiu Jitsu",
+            "clubColour": "#b91c1c",
+            "clubLogo": "/media/club_logo_1.jpg",
+            "avatarPath": "White",
+            "belt": "/media/fighter_5.jpg",
+            "seed": 1
+          }
+        ]
+      },
+      {
+        "id": "ok-pool-ground-3",
+        "name": "Ground 10-14 · Pool C",
         "members": [
           {
             "id": "ok-f24",
@@ -17325,10 +17325,10 @@
     "teams": [
       {
         "club": "Coastal Martial Arts",
-        "gold": 5,
-        "silver": 0,
+        "gold": 4,
+        "silver": 1,
         "bronze": 3,
-        "points": 18
+        "points": 17
       },
       {
         "club": "Lincoln Jiu Jitsu",
@@ -17339,10 +17339,10 @@
       },
       {
         "club": "Okami Jiu Jitsu",
-        "gold": 1,
-        "silver": 5,
+        "gold": 2,
+        "silver": 4,
         "bronze": 3,
-        "points": 16
+        "points": 17
       },
       {
         "club": "Skegness Dojo",
@@ -17441,25 +17441,25 @@
         "ID": "tpl-okami",
         "Name": "Okami Challengers 2027 (full)",
         "ConfigJSON": "{\"name\":\"Okami Jiu Jitsu Challengers Tournament 2027\",\"disciplines\":[{\"name\":\"Open Hand Kata\"}],\"categories\":[{\"name\":\"Adults\",\"kind\":\"age\",\"min\":18,\"max\":99}],\"saveTemplate\":true}",
-        "CreatedAt": "2026-12-16T13:44:32.184Z"
+        "CreatedAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "ID": "tpl-club",
         "Name": "Club open day (empty)",
         "ConfigJSON": "{\"name\":\"Club Open Day\",\"disciplines\":[],\"categories\":[],\"constraints\":{\"cap\":50,\"maxPools\":8},\"saveTemplate\":true}",
-        "CreatedAt": "2026-12-16T13:44:32.184Z"
+        "CreatedAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "ID": "tpl-kata",
         "Name": "Kata only (empty)",
         "ConfigJSON": "{\"name\":\"Kata Challenge\",\"disciplines\":[{\"name\":\"Open Hand Kata\"},{\"name\":\"Weapons Kata\"}],\"categories\":[],\"saveTemplate\":true}",
-        "CreatedAt": "2026-12-16T13:44:32.184Z"
+        "CreatedAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "ID": "tpl-newhaza",
         "Name": "Newaza tournament (empty)",
         "ConfigJSON": "{\"name\":\"Newaza Tournament\",\"disciplines\":[{\"name\":\"Randori / Katamewaza\"},{\"name\":\"Ground Fighting\"}],\"categories\":[],\"saveTemplate\":true}",
-        "CreatedAt": "2026-12-16T13:44:32.184Z"
+        "CreatedAt": "2026-12-16T14:50:21.854Z"
       }
     ]
   },
@@ -18634,7 +18634,7 @@
         "targetId": "ev-demo",
         "beforeJson": "",
         "afterJson": "{\"status\":\"published\"}",
-        "createdAt": "2026-12-16T13:44:32.774Z"
+        "createdAt": "2026-12-16T14:50:22.499Z"
       },
       {
         "id": 7,
@@ -18645,7 +18645,7 @@
         "targetId": "ev-okami",
         "beforeJson": "",
         "afterJson": "{\"offsetMinutes\":7}",
-        "createdAt": "2026-12-16T13:44:32.184Z"
+        "createdAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "id": 6,
@@ -18656,7 +18656,7 @@
         "targetId": "ok-fight-15",
         "beforeJson": "",
         "afterJson": "{\"outcome\":\"dq_red\",\"reason\":\"cheating\"}",
-        "createdAt": "2026-12-16T13:44:32.184Z"
+        "createdAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "id": 5,
@@ -18667,7 +18667,7 @@
         "targetId": "ok-fight-14",
         "beforeJson": "",
         "afterJson": "{\"outcome\":\"win_blue\",\"reason\":\"injury\"}",
-        "createdAt": "2026-12-16T13:44:32.184Z"
+        "createdAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "id": 4,
@@ -18678,7 +18678,7 @@
         "targetId": "ok-fight-12",
         "beforeJson": "",
         "afterJson": "{\"card\":\"shido\",\"corner\":\"red\"}",
-        "createdAt": "2026-12-16T13:44:32.184Z"
+        "createdAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "id": 3,
@@ -18689,7 +18689,7 @@
         "targetId": "ok-fight-11",
         "beforeJson": "",
         "afterJson": "{\"running\":true,\"mat\":\"Mat 1\"}",
-        "createdAt": "2026-12-16T13:44:32.184Z"
+        "createdAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "id": 2,
@@ -18700,7 +18700,7 @@
         "targetId": "ev-okami",
         "beforeJson": "",
         "afterJson": "{\"seeded\":true,\"year\":2027}",
-        "createdAt": "2026-12-16T13:44:32.184Z"
+        "createdAt": "2026-12-16T14:50:21.854Z"
       },
       {
         "id": 1,
@@ -18711,7 +18711,7 @@
         "targetId": "ev-demo",
         "beforeJson": "",
         "afterJson": "{\"status\":\"published\"}",
-        "createdAt": "2026-12-16T13:44:32.174Z"
+        "createdAt": "2026-12-16T14:50:21.844Z"
       }
     ]
   },
@@ -25357,7 +25357,7 @@
         "action": "demo.seed",
         "actor_role": "tournament_runner",
         "actor_user_id": "u-runner",
-        "created_at": "2026-12-16T13:44:32.174Z",
+        "created_at": "2026-12-16T14:50:21.844Z",
         "id": 1,
         "target_id": "ev-demo",
         "target_type": "event"
@@ -25366,7 +25366,7 @@
         "action": "okami.seed",
         "actor_role": "tournament_runner",
         "actor_user_id": "u-tony",
-        "created_at": "2026-12-16T13:44:32.184Z",
+        "created_at": "2026-12-16T14:50:21.854Z",
         "id": 2,
         "target_id": "ev-okami",
         "target_type": "fight"
@@ -25375,7 +25375,7 @@
         "action": "fight.start",
         "actor_role": "official",
         "actor_user_id": "u-keeper-1",
-        "created_at": "2026-12-16T13:44:32.184Z",
+        "created_at": "2026-12-16T14:50:21.854Z",
         "id": 3,
         "target_id": "ok-fight-11",
         "target_type": "fight"
@@ -25384,7 +25384,7 @@
         "action": "fight.penalty",
         "actor_role": "official",
         "actor_user_id": "u-keeper-2",
-        "created_at": "2026-12-16T13:44:32.184Z",
+        "created_at": "2026-12-16T14:50:21.854Z",
         "id": 4,
         "target_id": "ok-fight-12",
         "target_type": "fight"
@@ -25393,7 +25393,7 @@
         "action": "fight.technical",
         "actor_role": "official",
         "actor_user_id": "u-keeper-2",
-        "created_at": "2026-12-16T13:44:32.184Z",
+        "created_at": "2026-12-16T14:50:21.854Z",
         "id": 5,
         "target_id": "ok-fight-14",
         "target_type": "fight"
@@ -25402,7 +25402,7 @@
         "action": "fight.technical",
         "actor_role": "official",
         "actor_user_id": "u-keeper-1",
-        "created_at": "2026-12-16T13:44:32.184Z",
+        "created_at": "2026-12-16T14:50:21.854Z",
         "id": 6,
         "target_id": "ok-fight-15",
         "target_type": "fight"
@@ -25411,7 +25411,7 @@
         "action": "schedule.drift",
         "actor_role": "tournament_runner",
         "actor_user_id": "u-tony",
-        "created_at": "2026-12-16T13:44:32.184Z",
+        "created_at": "2026-12-16T14:50:21.854Z",
         "id": 7,
         "target_id": "ev-okami",
         "target_type": "fight"
@@ -25420,7 +25420,7 @@
         "action": "demo.seed",
         "actor_role": "tournament_runner",
         "actor_user_id": "u-runner",
-        "created_at": "2026-12-16T13:44:32.774Z",
+        "created_at": "2026-12-16T14:50:22.499Z",
         "id": 8,
         "target_id": "ev-demo",
         "target_type": "event"
@@ -25452,7 +25452,7 @@
         "technique": "Ippon · seoi nage",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.178Z"
+        "createdAt": "2026-12-16T14:50:21.848Z"
       },
       {
         "seq": 2,
@@ -25462,7 +25462,7 @@
         "technique": "Waza-ari · koshi guruma",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.178Z"
+        "createdAt": "2026-12-16T14:50:21.848Z"
       }
     ]
   },
@@ -25490,7 +25490,7 @@
         "technique": "Throw from kick",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25500,7 +25500,7 @@
         "technique": "Submission · cross armbar",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25528,7 +25528,7 @@
         "technique": "Waza-ari · tomoe nage",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25538,7 +25538,7 @@
         "technique": "Waza-ari · osae-komi",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25566,7 +25566,7 @@
         "technique": "Hold down · kesa-gatame",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25576,7 +25576,7 @@
         "technique": "Shido · passivity",
         "card": "shido",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25604,7 +25604,7 @@
         "technique": "Sweep · harai-goshi",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25614,7 +25614,7 @@
         "technique": "Palm strike",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25642,7 +25642,7 @@
         "technique": "Triangle choke",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25670,7 +25670,7 @@
         "technique": "Takedown · morote gari",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25680,7 +25680,7 @@
         "technique": "Yellow card",
         "card": "yellow",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25708,7 +25708,7 @@
         "technique": "Knee strike",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25718,7 +25718,7 @@
         "technique": "Throw · haraigoshi",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25746,7 +25746,7 @@
         "technique": "Mount control",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       },
       {
         "seq": 2,
@@ -25756,7 +25756,7 @@
         "technique": "Guard pass",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.179Z"
+        "createdAt": "2026-12-16T14:50:21.849Z"
       }
     ]
   },
@@ -25784,7 +25784,7 @@
         "technique": "Ippon · ippon seoi nage",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -25794,7 +25794,7 @@
         "technique": "Waza-ari",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -25822,7 +25822,7 @@
         "technique": "Throw · seoi nage",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -25832,7 +25832,7 @@
         "technique": "Palm strike",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -25860,7 +25860,7 @@
         "technique": "Hold · yoko-shiho-gatame",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -25870,7 +25870,7 @@
         "technique": "Shido",
         "card": "shido",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -25898,7 +25898,7 @@
         "technique": "Reap · osoto-gari",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -25926,7 +25926,7 @@
         "technique": "Technical result · Injury",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -25954,7 +25954,7 @@
         "technique": "Technical result · Cheating / unsportsmanlike conduct",
         "card": "red",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -25982,7 +25982,7 @@
         "technique": "Throw · koshi-guruma",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -25992,7 +25992,7 @@
         "technique": "Sweep · tomoe-nage",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -26020,7 +26020,7 @@
         "technique": "Hold down twenty seconds (Ippon)",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -26030,7 +26030,7 @@
         "technique": "Kick · mawashi geri",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -26058,7 +26058,7 @@
         "technique": "Submission · triangle choke",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -26068,7 +26068,7 @@
         "technique": "Throw · seoi nage",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -26096,7 +26096,7 @@
         "technique": "Takedown · morote gari",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       },
       {
         "seq": 2,
@@ -26106,7 +26106,7 @@
         "technique": "Shido · passivity",
         "card": "shido",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.180Z"
+        "createdAt": "2026-12-16T14:50:21.850Z"
       }
     ]
   },
@@ -26151,7 +26151,7 @@
         "technique": "Submission · rear naked choke",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.181Z"
+        "createdAt": "2026-12-16T14:50:21.851Z"
       }
     ]
   },
@@ -26179,7 +26179,7 @@
         "technique": "Ippon · ura-nage",
         "card": "",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.181Z"
+        "createdAt": "2026-12-16T14:50:21.851Z"
       }
     ]
   },
@@ -26207,7 +26207,7 @@
         "technique": "Kick · mawashi geri",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.181Z"
+        "createdAt": "2026-12-16T14:50:21.851Z"
       },
       {
         "seq": 2,
@@ -26217,7 +26217,7 @@
         "technique": "Takedown · kata-guruma",
         "card": "",
         "actor": "u-keeper-1",
-        "createdAt": "2026-12-16T13:44:32.181Z"
+        "createdAt": "2026-12-16T14:50:21.851Z"
       }
     ]
   },
@@ -26245,7 +26245,7 @@
         "technique": "Yellow card",
         "card": "yellow",
         "actor": "u-keeper-2",
-        "createdAt": "2026-12-16T13:44:32.181Z"
+        "createdAt": "2026-12-16T14:50:21.851Z"
       }
     ]
   },
@@ -26256,5 +26256,5 @@
     "expiresAt": "2099-01-01T00:00:00Z",
     "userId": "u-owner"
   },
-  "generatedAt": "2026-12-16T13:44:35Z"
+  "generatedAt": "2026-12-16T14:50:25Z"
 }

@@ -469,38 +469,38 @@
                 title="Drag to reorder · arrow keys move it"
                 on:pointerdown={(event) => beginReorder(event, index, widget.id)}
                 on:keydown={(event) => onMoveKey(event, index)}>⠿</button>
-              <span class="control-group" role="group" aria-label="Width">
-                <button class="tab" aria-label="Narrower" disabled={widget.span <= 1} on:click={() => resize(widget.id, clampSize(widget.span - 1))}>−</button>
-                <span class="pill size-pill" title="Columns × rows" aria-label="{effectiveSpan(widget)} columns by {widget.rows} rows">{effectiveSpan(widget)}×{widget.rows}</span>
-                <button class="tab" aria-label="Wider" disabled={widget.span >= 3 || widget.span >= gridColumns} on:click={() => resize(widget.id, clampSize(widget.span + 1))}>+</button>
-              </span>
-              <span class="control-group" role="group" aria-label="Text scale">
-                <button class="tab" aria-label="Smaller text" on:click={() => setFontScale(widget.id, -0.1)}>A−</button>
-                <span class="pill size-pill" aria-live="polite">{Math.round((widget.fontScale ?? 1) * 100)}%</span>
-                <button class="tab" aria-label="Larger text" on:click={() => setFontScale(widget.id, 0.1)}>A+</button>
-              </span>
-              <button class="tab" aria-expanded={expandedControls === widget.id} aria-label="More controls for {paletteLabel(widget.type)}"
-                on:click={() => toggleControls(widget.id)}>⋯</button>
+              <span class="pill size-pill" title="Columns × rows" aria-label="{effectiveSpan(widget)} columns by {widget.rows} rows">{effectiveSpan(widget)}×{widget.rows}</span>
+              <span class="pill size-pill" aria-label="Text scale {Math.round((widget.fontScale ?? 1) * 100)} percent">{Math.round((widget.fontScale ?? 1) * 100)}%</span>
+              <button class="tab" aria-expanded={expandedControls === widget.id}
+                aria-label="Advanced options for {paletteLabel(widget.type)}" title="Advanced options"
+                on:click={() => toggleControls(widget.id)}>⚙</button>
               <button class="tab danger" aria-label="Remove {paletteLabel(widget.type)}" on:click={() => removeWidget(widget.id)}>✕</button>
             </div>
 
             {#if expandedControls === widget.id}
               <div class="control-panel">
-                <span class="muted small">Height</span>
-                <button class="tab" aria-label="Shorter" disabled={widget.rows <= 1} on:click={() => resizeHeight(widget.id, clampSize(widget.rows - 1))}>H−</button>
-                <button class="tab" aria-label="Taller" disabled={widget.rows >= 3} on:click={() => resizeHeight(widget.id, clampSize(widget.rows + 1))}>H+</button>
-                <span class="muted small">Move</span>
+                <span class="panel-label">Width</span>
+                <button class="tab" aria-label="Narrower" disabled={widget.span <= 1} on:click={() => resize(widget.id, clampSize(widget.span - 1))}>−</button>
+                <button class="tab" aria-label="Wider" disabled={widget.span >= 3 || widget.span >= gridColumns} on:click={() => resize(widget.id, clampSize(widget.span + 1))}>+</button>
+                <span class="panel-label">Height</span>
+                <button class="tab" aria-label="Shorter" disabled={widget.rows <= 1} on:click={() => resizeHeight(widget.id, clampSize(widget.rows - 1))}>−</button>
+                <button class="tab" aria-label="Taller" disabled={widget.rows >= 3} on:click={() => resizeHeight(widget.id, clampSize(widget.rows + 1))}>+</button>
+                <span class="panel-label">Text</span>
+                <button class="tab" aria-label="Smaller text" on:click={() => setFontScale(widget.id, -0.1)}>A−</button>
+                <button class="tab" aria-label="Larger text" on:click={() => setFontScale(widget.id, 0.1)}>A+</button>
+                <button class="tab" on:click={() => resetFontScale(widget.id)}>Reset</button>
+                <span class="panel-label">Move</span>
                 <button class="tab" aria-label="Move left" on:click={() => move(index, index - 1)}>←</button>
                 <button class="tab" aria-label="Move right" on:click={() => move(index, index + 1)}>→</button>
                 <button class="tab" aria-label="Move up" on:click={() => move(index, index - gridColumns)}>↑</button>
                 <button class="tab" aria-label="Move down" on:click={() => move(index, index + gridColumns)}>↓</button>
-                <button class="tab" on:click={() => autoSize(widget)}>Auto</button>
+                <span class="panel-label">Auto</span>
+                <button class="tab" on:click={() => autoSize(widget)}>Fit</button>
                 <button class="tab" on:click={() => duplicateWidget(widget)}>Duplicate</button>
-                <button class="tab" on:click={() => resetFontScale(widget.id)}>Reset text</button>
               </div>
             {/if}
 
-            <ViewWidget type={widget.type} span={effectiveSpan(widget)} fontScale={fontScaleOf(widget)} />
+            <ViewWidget type={widget.type} span={effectiveSpan(widget)} fontScale={fontScaleOf(widget)} fit />
 
             {#if sizing?.id === widget.id}
               <div class="size-badge" aria-hidden="true">{sizing.span} × {sizing.rows}</div>
@@ -526,7 +526,7 @@
           <div class="drop-marker" role="listitem" aria-hidden="true"><span>＋</span><small>{drag.type ? paletteLabel(drag.type) : 'Widget'}</small></div>
         {/if}
       </div>
-      <p class="muted small" style="margin-top:10px;">Tip: pull an edge or corner to resize, ⠿ to reorder (live), and ⋯ for row moves, auto-size, duplicate and text reset.</p>
+      <p class="muted small" style="margin-top:10px;">Tip: pull an edge or corner to resize (content scales to fit), ⠿ to reorder live, and ⚙ for fine sizing, text scale, row moves and duplication.</p>
     </div>
 
     <div class="card">
@@ -576,9 +576,10 @@
   .widget-controls { display:flex; gap:4px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
   .widget-controls .tab, .control-panel .tab { padding:4px 7px; font-size:.72rem; min-width:24px; min-height:24px; }
   .widget-controls .tab.danger { color:var(--loss); }
-  .control-group { display:inline-flex; align-items:center; gap:2px; padding-left:4px; border-left:1px solid var(--brand-border); }
   .size-pill { padding:3px 6px; font-size:.68rem; min-width:34px; text-align:center; }
   .control-panel { display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:6px; margin-bottom:6px; background:var(--brand-surface-3); border:1px solid var(--brand-border); border-radius:8px; }
+  .panel-label { font-size:.64rem; text-transform:uppercase; letter-spacing:.08em; color:var(--brand-muted); margin-left:4px; }
+  .canvas-item :global(.widget) { height:100%; min-height:100%; }
   .drag-handle { padding:3px 7px; border:1px solid var(--brand-border); border-radius:7px; background:var(--brand-surface-3); color:var(--brand-accent); cursor:grab; touch-action:none; }
   .drag-handle:active { cursor:grabbing; }
   .resize-handle-x, .resize-handle-y, .resize-handle-corner {

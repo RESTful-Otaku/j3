@@ -11,6 +11,29 @@
   export let title = '';
   export let span: 1 | 2 | 3 = 1;
   export let fontScale = 1;
+  /** Scale content to the container (builder preview). Off on auto-height walls. */
+  export let fit = false;
+  let host: HTMLElement;
+  let fitScale = 1;
+
+  // Container-driven typography: a widget resized to 2x3 should look like a
+  // 2x3 widget, not a small one with empty space. The geometric mean of the
+  // width and height ratios keeps both axes meaningful; the range stops text
+  // from becoming unreadably small or comically large.
+  function observeFit(node: HTMLElement): () => void {
+    if (!fit || typeof ResizeObserver === 'undefined') return () => {};
+    const BASE_WIDTH = 280;
+    const BASE_HEIGHT = 160;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (!width || !height) return;
+      const ratio = Math.sqrt((width / BASE_WIDTH) * (height / BASE_HEIGHT));
+      fitScale = Math.max(0.85, Math.min(2.4, Math.round(ratio * 20) / 20));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }
+  $: effectiveFit = fit ? fitScale : 1;
 
   let fights: DemoFight[] = [];
   let state: FightState | null = null;
@@ -31,6 +54,7 @@
   };
 
   onMount(() => {
+    const stopFit = host ? observeFit(host) : () => {};
     // Only subscribe to the data this widget actually renders.
     const stops: (() => void)[] = [];
     if (type === 'scoreboard' || type === 'upcoming') stops.push(livePoll(api.fights, 3000, (data) => (fights = data.fights)));
@@ -56,7 +80,7 @@
       if (type === 'charts') void api.stats().then((data) => (stats = data)).catch(() => {});
       if (type === 'audit') void api.audit().then((data) => (audit = data.entries)).catch(() => {});
     });
-    return () => { stops.forEach((stop) => stop()); stopStream(); stopLive(); if (clock) clearInterval(clock); };
+    return () => { stopFit(); stops.forEach((stop) => stop()); stopStream(); stopLive(); if (clock) clearInterval(clock); };
   });
 
   $: liveFight = fights.find((fight) => fight.state === 'live') ?? fights[0];
@@ -66,7 +90,8 @@
   $: clubRows = stats ? Object.entries(stats.clubMedals).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
 </script>
 
-<section class="widget" data-widget-type={type} class:wide={span === 2} class:extra={span === 3} style="--widget-font-scale:{fontScale};">
+<section bind:this={host} class="widget" data-widget-type={type} class:wide={span === 2} class:extra={span === 3}
+  style="--widget-font-scale:{fontScale}; --fit:{effectiveFit};">
   <div class="eyebrow">{heading}</div>
 
   {#if type === 'clock'}
@@ -112,10 +137,17 @@
 
 <style>
   /* em-based type inside the widget so the builder's text scale works. */
-  .widget { font-size:calc(1rem * var(--widget-font-scale, 1)); padding:16px; border-radius:14px; background:var(--brand-surface-2); border:1px solid var(--brand-border); box-shadow:var(--brand-shadow); min-height:150px; }
+  .widget {
+    font-size:calc(1rem * var(--widget-font-scale, 1) * var(--fit, 1));
+    padding:.9em; border-radius:14px; background:var(--brand-surface-2);
+    border:1px solid var(--brand-border); box-shadow:var(--brand-shadow);
+    min-height:0; height:100%; overflow:auto;
+    display:flex; flex-direction:column; gap:.35em; justify-content:flex-start;
+  }
+  .widget[data-widget-type='clock'], .widget[data-widget-type='scoreboard'], .widget[data-widget-type='pa'] { justify-content:center; }
   .widget.wide { grid-column:span 2; }
   .widget.extra { grid-column:span 3; }
-  .big-clock { font-family:var(--font-display); font-size:clamp(2.4em,5vw,4em); font-weight:800; color:var(--brand-accent); line-height:1.1; }
+  .big-clock { font-family:var(--font-display); font-size:clamp(2.4em,7vw,5.2em); font-weight:800; color:var(--brand-accent); line-height:1.1; }
   .score-line { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
   .score { font-family:var(--font-display); font-size:2em; font-weight:800; color:var(--brand-primary); }
   .row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--brand-border); font-size:.88em; }

@@ -247,9 +247,13 @@ test.describe('Interactive controls', () => {
     await expect(first).toHaveAttribute('data-rows', '2');
     await expect(first).toHaveClass(/tall/);
 
-    // Button sizing remains available as an accessible fallback.
-    await page.locator('.canvas-item').nth(1).getByRole('button', { name: 'Wider' }).click();
-    await expect(page.locator('.canvas-item').nth(1)).toHaveAttribute('data-span', '2');
+    // Fine sizing lives behind the advanced-options panel; the drag handles
+    // above remain the primary, tactile route.
+    const second = page.locator('.canvas-item').nth(1);
+    await second.getByRole('button', { name: /Advanced options/ }).click();
+    await second.getByRole('button', { name: 'Wider' }).click();
+    await expect(second).toHaveAttribute('data-span', '2');
+    await second.getByRole('button', { name: /Advanced options/ }).click(); // close
 
 
     const reorderHandle = first.locator('.drag-handle');
@@ -266,11 +270,11 @@ test.describe('Interactive controls', () => {
     await expect(page.locator('.canvas-item').first()).toHaveAttribute('data-widget-type', 'clock');
 
     // Per-widget text scale and self-organising tools.
+    await first.getByRole('button', { name: /Advanced options/ }).click();
     await first.getByRole('button', { name: 'Larger text' }).click();
     await expect(first.getByText('110%')).toBeVisible();
-    await first.getByRole('button', { name: /More controls/ }).click();
     await expect(first.getByRole('button', { name: 'Move down' })).toBeVisible();
-    await first.getByRole('button', { name: /More controls/ }).click();
+    await first.getByRole('button', { name: /Advanced options/ }).click();
     await page.getByRole('button', { name: /Compact/ }).click();
     await expect(page.getByRole('button', { name: /Compact/ })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: /Tidy/ }).click();
