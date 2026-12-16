@@ -10,6 +10,34 @@ export type ViewWidgetConfig = {
   title?: string;
   span: WidgetSize;
   rows: WidgetSize;
+  /** Per-widget text scale (1 = normal). */
+  fontScale?: number;
+};
+
+export const MIN_FONT_SCALE = 0.8;
+export const MAX_FONT_SCALE = 1.6;
+
+/** Clamp a text scale to the supported range, rounded to 5%. */
+export function clampFontScale(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  const rounded = Math.round(value * 20) / 20;
+  return Math.min(MAX_FONT_SCALE, Math.max(MIN_FONT_SCALE, rounded));
+}
+
+/** Sensible starting size per widget type ("Auto" and "Tidy" use these). */
+export const WIDGET_DEFAULT_SIZES: Record<WidgetType, { span: WidgetSize; rows: WidgetSize }> = {
+  clock: { span: 1, rows: 1 },
+  scoreboard: { span: 2, rows: 1 },
+  upcoming: { span: 1, rows: 2 },
+  standings: { span: 1, rows: 2 },
+  brackets: { span: 2, rows: 2 },
+  medals: { span: 1, rows: 1 },
+  charts: { span: 2, rows: 1 },
+  kata: { span: 1, rows: 2 },
+  pools: { span: 1, rows: 1 },
+  pa: { span: 2, rows: 1 },
+  details: { span: 1, rows: 1 },
+  audit: { span: 1, rows: 2 },
 };
 
 export type SavedView = {
@@ -112,6 +140,7 @@ export function loadViews(): SavedView[] {
             ...widget,
             span: clampSize(Number(widget.span) || 1),
             rows: clampSize(Number(widget.rows) || 1),
+            ...(Number(widget.fontScale) ? { fontScale: clampFontScale(Number(widget.fontScale)) } : {}),
           })),
       }));
   } catch {

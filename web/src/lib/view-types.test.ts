@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  clampSize, insertionIndex, loadViews, saveViews, sizeFromDelta,
+  WIDGET_DEFAULT_SIZES, WIDGET_PALETTE, clampFontScale, clampSize, insertionIndex, loadViews,
+  saveViews, sizeFromDelta,
 } from './view-types';
 
 function stubStorage() {
@@ -76,5 +77,38 @@ describe('saved views', () => {
       name: 'Mixed', updatedAt: 'now',
       widgets: [{ id: 'keep', type: 'medals', span: 3, rows: 1 }],
     }]);
+  });
+});
+
+describe('text scale and auto sizing', () => {
+  it('clamps text scale to the supported range in 5% steps', () => {
+    expect(clampFontScale(Number.NaN)).toBe(1);
+    expect(clampFontScale(0.1)).toBe(0.8);
+    expect(clampFontScale(9)).toBe(1.6);
+    expect(clampFontScale(1.234)).toBe(1.25);
+  });
+
+  it('has a sensible default size for every palette widget', () => {
+    for (const item of WIDGET_PALETTE) {
+      const preset = WIDGET_DEFAULT_SIZES[item.type];
+      expect(preset, item.type).toBeTruthy();
+      expect(preset.span).toBeGreaterThanOrEqual(1);
+      expect(preset.span).toBeLessThanOrEqual(3);
+      expect(preset.rows).toBeGreaterThanOrEqual(1);
+      expect(preset.rows).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('normalises a saved per-widget text scale on load', () => {
+    stubStorage().setItem('j3-custom-views', JSON.stringify([{
+      name: 'Scaled', updatedAt: 'today',
+      widgets: [
+        { id: 'a', type: 'clock', span: 1, rows: 1, fontScale: 1.37 },
+        { id: 'b', type: 'scoreboard', span: 2, rows: 1, fontScale: 9 },
+      ],
+    }]));
+    const [view] = loadViews();
+    expect(view.widgets[0].fontScale).toBe(1.35);
+    expect(view.widgets[1].fontScale).toBe(1.6);
   });
 });

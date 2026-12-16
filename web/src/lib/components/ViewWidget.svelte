@@ -10,6 +10,7 @@
   export let type = 'clock';
   export let title = '';
   export let span: 1 | 2 | 3 = 1;
+  export let fontScale = 1;
 
   let fights: DemoFight[] = [];
   let state: FightState | null = null;
@@ -65,7 +66,7 @@
   $: clubRows = stats ? Object.entries(stats.clubMedals).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
 </script>
 
-<section class="widget" data-widget-type={type} class:wide={span === 2} class:extra={span === 3}>
+<section class="widget" data-widget-type={type} class:wide={span === 2} class:extra={span === 3} style="--widget-font-scale:{fontScale};">
   <div class="eyebrow">{heading}</div>
 
   {#if type === 'clock'}
@@ -110,24 +111,25 @@
 </section>
 
 <style>
-  .widget { padding:16px; border-radius:14px; background:var(--brand-surface-2); border:1px solid var(--brand-border); box-shadow:var(--brand-shadow); min-height:150px; }
+  /* em-based type inside the widget so the builder's text scale works. */
+  .widget { font-size:calc(1rem * var(--widget-font-scale, 1)); padding:16px; border-radius:14px; background:var(--brand-surface-2); border:1px solid var(--brand-border); box-shadow:var(--brand-shadow); min-height:150px; }
   .widget.wide { grid-column:span 2; }
   .widget.extra { grid-column:span 3; }
-  .big-clock { font-family:var(--font-display); font-size:clamp(2.4rem,5vw,4rem); font-weight:800; color:var(--brand-accent); line-height:1.1; }
+  .big-clock { font-family:var(--font-display); font-size:clamp(2.4em,5vw,4em); font-weight:800; color:var(--brand-accent); line-height:1.1; }
   .score-line { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
-  .score { font-family:var(--font-display); font-size:2rem; font-weight:800; color:var(--brand-primary); }
-  .row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--brand-border); font-size:.88rem; }
+  .score { font-family:var(--font-display); font-size:2em; font-weight:800; color:var(--brand-primary); }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px solid var(--brand-border); font-size:.88em; }
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-  .chip { padding:5px 9px; border-radius:999px; background:var(--brand-surface-3); font-size:.74rem; }
+  .chip { padding:5px 9px; border-radius:999px; background:var(--brand-surface-3); font-size:.74em; }
   .medal-dot { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; }
-  .bar-row { display:grid; grid-template-columns:90px 1fr 28px; align-items:center; gap:8px; font-size:.8rem; margin-top:6px; }
+  .bar-row { display:grid; grid-template-columns:90px 1fr 28px; align-items:center; gap:8px; font-size:.8em; margin-top:6px; }
   .bar { height:10px; border-radius:999px; background:var(--brand-surface-3); overflow:hidden; }
   .bar-fill { height:100%; background:var(--brand-primary); border-radius:999px; }
   @media (max-width: 700px) {
     .widget { padding:13px 14px; }
     .score-line { gap:6px; flex-wrap:nowrap; }
-    .score-line strong, .row > span { min-width:0; overflow-wrap:anywhere; font-size:.88rem; }
-    .score { font-size:1.6rem; flex:none; }
+    .score-line strong, .row > span { min-width:0; overflow-wrap:anywhere; font-size:.88em; }
+    .score { font-size:1.6em; flex:none; }
     .bar-row { grid-template-columns:70px 1fr 26px; }
   }
 </style>
