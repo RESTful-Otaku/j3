@@ -21,6 +21,7 @@
   let mobile = false;
   let phone = false;
   let ready = false;
+  let contentEl: HTMLDivElement;
   let online = true;
   let docsRoute = false;
   let chromeless = false;
@@ -51,7 +52,16 @@
     }
   }
 
-  afterNavigate(() => { syncRoute(); labelTableRows(); void guard(); syncReplayUrl(); });
+  // Restart the shared view transition on each navigation. Keying the slot
+  // would remount pages (and refetch); restarting a CSS animation on the
+  // wrapper animates the new content once, without touching page state.
+  function animateView() {
+    if (!contentEl) return;
+    contentEl.classList.remove('view-in');
+    void contentEl.offsetWidth;
+    contentEl.classList.add('view-in');
+  }
+  afterNavigate(() => { syncRoute(); labelTableRows(); void guard(); syncReplayUrl(); animateView(); });
   onMount(() => {
     const sync = () => {
       mobile = window.innerWidth <= 820;
@@ -113,7 +123,7 @@
 {#if !chromeless}<div class="link-status" aria-live="polite"><span class:down={!online}></span>{online ? 'Live link' : 'Offline'}</div>{/if}
 <ToastHost />
 {#if !docsRoute && !chromeless}<TourOverlay />{/if}
-<div class:mobile class:docs={docsRoute} class:chromeless class="app-content">
+<div bind:this={contentEl} class:mobile class:docs={docsRoute} class:chromeless class="app-content view-in">
   {#if ready}<slot />{/if}
 </div>
 

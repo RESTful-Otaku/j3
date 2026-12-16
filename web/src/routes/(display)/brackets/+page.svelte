@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { initials, winnerCorner } from '../../../lib/format';
   import { api, livePoll, type DemoFight, type PoolView, type BracketStage, broadcastPA } from '../../../lib/api';
   import { notifySuccess, notifyError } from '../../../lib/toast';
@@ -34,9 +34,15 @@
     return result;
   }
 
+  let connectorBox = { width: 0, height: 0 };
   function drawConnectors() {
     if (!bracketContainer) return;
+    if (bracketOrientation === 'vertical') { connectorPaths = []; connectorBox = { width: 0, height: 0 }; return; }
     const containerRect = bracketContainer.getBoundingClientRect();
+    // Coordinates are in scroll-content space, not viewport space.
+    const scrollX = bracketContainer.scrollLeft;
+    const scrollY = bracketContainer.scrollTop;
+    connectorBox = { width: bracketContainer.scrollWidth, height: bracketContainer.scrollHeight };
     const columns = Array.from(bracketContainer.querySelectorAll('.bracket-column'));
     const paths: string[] = [];
     for (let i = 0; i < columns.length - 1; i++) {
@@ -47,10 +53,10 @@
         if (!target) return;
         const a = element.getBoundingClientRect();
         const b = target.getBoundingClientRect();
-        const x1 = a.right - containerRect.left;
-        const y1 = a.top - containerRect.top + a.height / 2;
-        const x2 = b.left - containerRect.left;
-        const y2 = b.top - containerRect.top + b.height / 2;
+        const x1 = a.right - containerRect.left + scrollX;
+        const y1 = a.top - containerRect.top + scrollY + a.height / 2;
+        const x2 = b.left - containerRect.left + scrollX;
+        const y2 = b.top - containerRect.top + scrollY + b.height / 2;
         const mid = x1 + (x2 - x1) / 2;
         paths.push(`M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`);
       });
@@ -60,6 +66,18 @@
 
   function scheduleConnectors() {
     requestAnimationFrame(() => requestAnimationFrame(drawConnectors));
+  }
+  async function toggleOrientation() {
+    bracketOrientation = bracketOrientation === 'horizontal' ? 'vertical' : 'horizontal';
+    // The DOM changes shape (flex row -> column), so clear stale lines, let the
+    // layout settle, then measure and redraw.
+    connectorPaths = [];
+    await tick();
+    scheduleConnectors();
+  }
+  function scrollBracket(direction: -1 | 1) {
+    if (!bracketContainer) return;
+    bracketContainer.scrollBy({ left: direction * Math.max(240, bracketContainer.clientWidth * 0.8), behavior: 'smooth' });
   }
 
   onMount(() => {
@@ -226,11 +244,17 @@
     <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
       <p class="muted small">Server-generated stages · results and promotion retained in every round</p>
       <button class="btn" on:click={() => askBuild(true)}>⚡ Direct elimination (BYEs)</button>
-      <button class="btn" on:click={() => (bracketOrientation = bracketOrientation === 'horizontal' ? 'vertical' : 'horizontal')}>↔️ {bracketOrientation === 'horizontal' ? 'Vertical' : 'Horizontal'}</button>
+      <button class="btn" on:click={toggleOrientation}>↔️ {bracketOrientation === 'horizontal' ? 'Vertical' : 'Horizontal'}</button>
+      {#if bracketOrientation === 'horizontal'}
+        <span class="scroll-controls" role="group" aria-label="Scroll bracket">
+          <button class="tab" aria-label="Scroll bracket left" on:click={() => scrollBracket(-1)}>‹</button>
+          <button class="tab" aria-label="Scroll bracket right" on:click={() => scrollBracket(1)}>›</button>
+        </span>
+      {/if}
       <button class="btn primary" on:click={() => askBuild(false)}>⚙ Build official bracket</button>
     </div>
     <div class="bracket-wrap" class:vertical={bracketOrientation === 'vertical'} bind:this={bracketContainer}>
-      <svg class="bracket-lines" aria-hidden="true">
+      <svg class="bracket-lines" aria-hidden="true" style="width:{connectorBox.width}px; height:{connectorBox.height}px;">
         {#each connectorPaths as path (path)}<path d={path} />{/each}
       </svg>
       {#each serverStages as stage (stage.id)}
@@ -346,11 +370,26 @@
 />
 
 <style>
-  .bracket-wrap { position:relative; display:flex; gap:clamp(18px,2vw,44px); align-items:flex-start; overflow-x:auto; padding:12px 0 32px; min-height:min(68vh, 720px); min-width:max-content; }
-  .bracket-wrap.vertical { flex-direction:column; min-width:0; gap:clamp(10px,2vw,24px); }
+  .bracket-wrap {
+    position:relative; display:flex; gap:clamp(18px,2vw,44px); align-items:flex-start;
+    /* No min-width:max-content here: that made the container as wide as its
+       content instead of scrolling it. Columns keep their width (below). */
+    max-width:100%; overflow-x:auto; overflow-y:hidden; padding:12px 0 32px;
+    min-height:min(68vh, 720px); overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+    scrollbar-color: var(--brand-primary) var(--brand-surface-3);
+  }
+  .bracket-wrap::-webkit-scrollbar { height:10px; }
+  .bracket-wrap::-webkit-scrollbar-track { background: var(--brand-surface-3); }
+  .bracket-wrap::-webkit-scrollbar-thumb { background: var(--brand-primary); border-radius: 999px; }
+  .bracket-wrap.vertical { flex-direction:column; min-width:0; overflow-x:hidden; overflow-y:auto; gap:clamp(10px,2vw,24px); }
+  .bracket-wrap.vertical .bracket-column { width:100%; flex:1 1 auto; }
+  .bracket-wrap.vertical .bracket-lines { display:none; }
+  .scroll-controls { display:inline-flex; gap:4px; }
+  .scroll-controls .tab { min-width:38px; min-height:38px; font-size:1.05rem; line-height:1; }
   .bracket-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
   .bracket-lines path { fill:none; stroke:var(--brand-accent); stroke-width:2; opacity:.7; }
-  .bracket-column { width:clamp(230px,19vw,330px); flex:1; position:relative; z-index:1; display:flex; flex-direction:column; }
+  .bracket-column { width:clamp(230px,19vw,330px); flex:0 0 clamp(230px,19vw,330px); position:relative; z-index:1; display:flex; flex-direction:column; }
   .bracket-matches { display:flex; flex-direction:column; justify-content:flex-start; flex:1; gap:12px; margin-top:12px; }
   .bracket-match { background:var(--brand-surface-2); border:1px solid var(--brand-border); border-radius:0; padding:4px; box-shadow:var(--brand-shadow); }
   .bracket-slot { display:flex; align-items:center; gap:8px; padding:8px; border-radius:0; }
