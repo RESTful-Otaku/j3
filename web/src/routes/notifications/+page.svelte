@@ -3,6 +3,7 @@
   import { getJson, postJson } from '../../lib/api';
   import { notifySuccess, notifyError } from '../../lib/toast';
   import { phoneLimit } from '../../lib/responsive';
+  import { guideAction } from '../../lib/guide';
   import Pagination from '../../lib/components/Pagination.svelte';
   import { paginate } from '../../lib/paginate';
 
@@ -31,6 +32,7 @@
     try {
       await postJson('/api/v1/demo/announcements', { title, body, channels, audience });
       notifySuccess(`Announcement sent via ${channels}`);
+      guideAction('announcement-sent');
       title = ''; body = '';
       await load();
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Send failed'); }

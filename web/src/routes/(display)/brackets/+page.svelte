@@ -8,6 +8,7 @@
   import FighterPortrait from '../../../lib/components/FighterPortrait.svelte';
   import { onLiveChange } from '../../../lib/live-updates';
   import { cornerConfig } from '../../../lib/event-brand';
+  import { guideAction } from '../../../lib/guide';
 
   type Slot = { id: string; name: string; colour: string; avatarPath: string; clubLogo: string };
   type BracketNode = { id: string; label: string; a: Slot | null; b: Slot | null; winner: string };
@@ -108,6 +109,7 @@
       });
       serverStages = result.stages;
       notifySuccess(`Official bracket built · ${result.format} · ${serverStages.length} stages`);
+      guideAction('bracket-built');
     } catch (error) {
       notifyError(error instanceof Error ? error.message : 'Could not build bracket');
     }

@@ -110,7 +110,7 @@
     <a class="btn" href="/">← Back</a>
   </header>
 
-  <section class="card card-profile">
+  <section class="card card-profile" data-guide="settings-profile">
     <div class="eyebrow">Profile</div>
     <h2>Your details</h2>
     <p class="muted small">Saved on this device for the demo. Eligibility data used for seeding comes from the venue server's fighter record.</p>

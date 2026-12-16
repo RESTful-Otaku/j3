@@ -47,7 +47,9 @@ test('guide progress page shows a checklist, jump and reset', async ({ page }) =
   await page.goto('/guides');
   await expect(page.getByRole('heading', { name: /learn the whole tournament/i })).toBeVisible();
   await expect(page.locator('[data-guide="guides-checklist"] li').first()).toBeVisible();
-  expect(await page.locator('[data-guide="guides-checklist"] li').count()).toBeGreaterThan(5);
+  expect(await page.locator('[data-guide="guides-checklist"] li').count()).toBeGreaterThan(20);
+  await expect(page.locator('[data-guide="guides-checklist"]')).toContainText('Build the official bracket');
+  await expect(page.locator('[data-guide="guides-checklist"]')).toContainText('Verify the audit trail');
 
   await page.locator('[data-guide="guides-checklist"] li').nth(1).getByRole('button').click();
   const dialog = page.getByRole('dialog', { name: 'Guided walkthrough' });
@@ -67,4 +69,28 @@ test('minor registration requires guardian consent', async ({ page }) => {
   await expect(page.getByText('Safeguarding · under 16')).toBeVisible();
   await expect(page.getByLabel('Guardian name')).toBeVisible();
   await expect(page.getByLabel('Guardian email or phone')).toBeVisible();
+});
+
+test('a step that cannot be completed can be skipped without abandoning the guide', async ({ page }) => {
+  await disableTours(page);
+  await page.goto('/guides');
+  await page.locator('[data-guide="guides-checklist"] li').filter({ hasText: 'Pick a contest' }).getByRole('button').click();
+  const dialog = page.getByRole('dialog', { name: 'Guided walkthrough' });
+  await expect(dialog.locator('h2')).toHaveText('Pick a contest');
+  // Action-gated: Next stays locked until the real action happens.
+  await expect(dialog.locator('[data-guide="tour-next"]')).toBeDisabled();
+  await dialog.locator('[data-guide="tour-skip-step"]').click();
+  await expect(dialog.locator('h2')).toHaveText('Run the clock');
+  await dialog.locator('[data-guide="tour-exit"]').click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('operator steps explain the phone restriction instead of stalling', async ({ page }) => {
+  await disableTours(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/guides');
+  await page.locator('[data-guide="guides-checklist"] li').filter({ hasText: 'Pick a contest' }).getByRole('button').click();
+  const dialog = page.getByRole('dialog', { name: 'Guided walkthrough' });
+  await expect(dialog.locator('.hint.notice')).toContainText(/tablet or desktop/);
+  await expect(dialog.locator('[data-guide="tour-skip-step"]')).toBeVisible();
 });

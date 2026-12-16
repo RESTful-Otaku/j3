@@ -112,7 +112,8 @@
       notifySuccess(`Confirmed: ${pending.label}`);
       if (kind === 'event') guideAction('official-entry');
       if (kind === 'card') guideAction('official-card');
-      if (kind === 'result' || kind === 'submission' || kind === 'technical') guideAction('official-result');
+      if (kind === 'result' || kind === 'submission') guideAction('official-result');
+      if (kind === 'technical') guideAction('official-technical');
       if (kind === 'kata') guideAction('kata-score');
     } catch (error) {
       notifyError(error instanceof Error ? error.message : 'Could not record action');

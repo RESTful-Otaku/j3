@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import ViewWidget from '../../lib/components/ViewWidget.svelte';
   import { notifySuccess, notifyWarning } from '../../lib/toast';
+  import { guideAction } from '../../lib/guide';
   import {
     WIDGET_DEFAULT_SIZES, WIDGET_PALETTE, clampFontScale, clampSize, insertionIndex,
     loadViews, saveViews, sizeFromDelta,
@@ -373,6 +374,7 @@
       ...views.filter((view) => view.name !== name.trim()),
     ]);
     notifySuccess(`View “${name}” saved`);
+    guideAction('view-saved');
   }
   function load(view: SavedView) { widgets = structuredClone(view.widgets); name = view.name; }
   function clone(view: SavedView) {
@@ -419,7 +421,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-guide="builder-canvas">
       <div class="section-title" style="margin-top:0;">
         <h2>Canvas</h2><span class="pill">{widgets.length} widget{widgets.length === 1 ? '' : 's'}</span>
       </div>

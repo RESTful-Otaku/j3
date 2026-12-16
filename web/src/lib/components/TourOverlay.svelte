@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { session, uiRole } from '../auth';
+  import { canUseOnPhone, isPhoneWidth } from '../nav';
   import { GUIDE_ACTION_EVENT } from '../guide';
   import {
     guideForRole, guideStats, isGuideDismissed, markStepDone,
@@ -17,6 +18,8 @@
   let vw = 1200;
   let vh = 800;
   let verifyTimer: ReturnType<typeof setInterval> | undefined;
+  let notice = '';
+  let phoneBlocked = false;
 
   $: guide = guideForRole(role);
   $: step = guide.steps[Math.min(index, guide.steps.length - 1)];
@@ -79,7 +82,22 @@
   async function navigateToStep() {
     const current = guideForRole(role).steps[index];
     if (!current) return;
-    if (window.location.pathname !== current.href) await goto(current.href);
+    notice = '';
+    phoneBlocked = false;
+    // Operator screens are hidden on phones by design: say so instead of
+    // navigating into a redirect and spotlighting nothing.
+    if (isPhoneWidth() && !canUseOnPhone(current.href)) {
+      phoneBlocked = true;
+      notice = 'This step uses an operator screen that only runs on a tablet or desktop. Skip it here.';
+      locate();
+      void verify();
+      return;
+    }
+    try {
+      if (window.location.pathname !== current.href) await goto(current.href);
+    } catch {
+      notice = 'That screen could not be opened automatically. Use “Open this screen” below.';
+    }
     await tick();
     await prepareStep(current);
     setTimeout(() => { locate(true); void verify(); }, 220);
@@ -113,6 +131,8 @@
     if (!active) return;
     const current = guideForRole(role).steps[index];
     if (!current) return;
+    // Async data can mount the target after navigation; keep looking for it.
+    if (!target || !target.isConnected) locate();
     const passed = stepIsComplete(role, current);
     if (passed !== satisfied) satisfied = passed;
   }
@@ -139,6 +159,24 @@
   function skip() {
     setGuideSkipped(role);
     active = false;
+  }
+
+  /** Leave the walkthrough without changing progress. */
+  function exit() {
+    active = false;
+  }
+
+  /** Give up on one step only: never trap the user on an impossible check. */
+  async function skipStep() {
+    if (!active || !step) return;
+    markStepDone(role, step.id);
+    if (index + 1 >= guide.steps.length) {
+      active = false;
+      return;
+    }
+    index += 1;
+    satisfied = stepIsComplete(role, guide.steps[index]);
+    await navigateToStep();
   }
 
   function onAction(event: Event) {
@@ -213,19 +251,27 @@
 <svelte:window on:resize={syncViewport} />
 
 {#if active && step}
-  <div class="tour-root" role="dialog" aria-modal="true" aria-label="Guided walkthrough" data-guide="tour-dialog">
+  <div class="tour-root" role="dialog" aria-label="Guided walkthrough" data-guide="tour-dialog">
     <div class="spotlight" style="top:{box.top}px; left:{box.left}px; width:{box.width}px; height:{box.height}px;"></div>
     <div class="tour-card" style={cardStyle}>
       <div class="eyebrow">Hands-on guide · {guide.shortLabel} · {index + 1}/{guide.steps.length}</div>
       <h2>{step.title}</h2>
       <p>{step.body}</p>
       <p class="hint"><strong>Do this:</strong> {step.hint}</p>
+      {#if notice}<p class="hint notice">{notice}</p>{/if}
+      {#if !target && !phoneBlocked}
+        <button class="btn" on:click={() => void navigateToStep()}>Open this screen</button>
+      {/if}
       <div class="progress" aria-label="Guide progress"><span style="width:{displayPercent}%"></span></div>
       <div class="status" class:complete={satisfied} aria-live="polite">
         {satisfied ? '✅ Step complete — you can move on' : '🔒 Try the step above to unlock Next'}
       </div>
       <div class="actions">
-        <button class="btn ghost" data-guide="tour-skip" on:click={skip}>Skip guide</button>
+        <div class="left-actions">
+          <button class="btn ghost" data-guide="tour-skip-step" on:click={() => void skipStep()}>Skip step</button>
+          <button class="btn ghost" data-guide="tour-skip" on:click={skip}>Skip guide</button>
+          <button class="btn ghost" data-guide="tour-exit" on:click={exit} aria-label="Close walkthrough">✕</button>
+        </div>
         <div class="right-actions">
           {#if index > 0}<button class="btn" on:click={back}>← Back</button>{/if}
           <button class="btn primary" data-guide="tour-next" disabled={!satisfied} on:click={() => void next()}>
@@ -244,11 +290,13 @@
   h2 { margin:8px 0; font-size:1.15rem; }
   p { color:var(--brand-muted,#94a3b8); font-size:.88rem; line-height:1.5; margin:6px 0; }
   .hint { padding:8px 10px; border-radius:10px; background:var(--brand-surface-3,#1e293b); color:var(--brand-ink,#e2e8f0); font-size:.82rem; }
+  .hint.notice { border-left:3px solid var(--brand-accent,#38bdf8); }
   .progress { height:5px; border-radius:999px; background:var(--brand-surface-3,#1e293b); margin:14px 0 8px; overflow:hidden; }
   .progress span { display:block; height:100%; background:linear-gradient(90deg,var(--brand-accent,#38bdf8),var(--brand-orange,#fb923c)); transition:width .3s ease; }
   .status { font-size:.78rem; font-weight:700; color:#fbbf24; margin-bottom:12px; }
   .status.complete { color:#4ade80; }
-  .actions { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .actions { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
+  .left-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .right-actions { display:flex; gap:8px; }
   .btn { padding:8px 12px; font-size:.82rem; }
   .btn.ghost { background:transparent; border-color:var(--brand-border,#334155); }
