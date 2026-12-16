@@ -25,6 +25,7 @@
   let online = true;
   let docsRoute = false;
   let chromeless = false;
+  let replayConsole = false;
 
   function syncRoute() {
     const path = window.location.pathname;
@@ -32,6 +33,8 @@
     // Broadcast overlay is embedded (OBS/browser source): no app chrome and a
     // transparent page so it composites over the stream.
     chromeless = path === '/overlay';
+    // The full replay console owns playback while it is open.
+    replayConsole = path === '/simulate';
     document.documentElement.dataset.chromeless = chromeless ? 'on' : 'off';
   }
 
@@ -119,7 +122,7 @@
 </script>
 
 {#if !docsRoute && !chromeless}<NavShell />{/if}
-{#if !docsRoute && !chromeless}<DemoReplay />{/if}
+{#if !docsRoute && !chromeless && !replayConsole}<DemoReplay />{/if}
 {#if !chromeless}<div class="link-status" aria-live="polite"><span class:down={!online}></span>{online ? 'Live link' : 'Offline'}</div>{/if}
 <ToastHost />
 {#if !docsRoute && !chromeless}<TourOverlay />{/if}

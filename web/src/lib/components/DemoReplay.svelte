@@ -1,20 +1,30 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { fly, scale } from 'svelte/transition';
   import {
     appMode, replayQuery, replaySnapshot, restartReplay, seekReplay, setAppMode,
     setReplaySpeed, stepReplay, toggleReplayPlayback,
   } from '../demo-replay';
+  import { accessibility } from '../accessibility';
 
   let view: 'mat' | 'table' | 'bracket' | 'ceremony' = 'mat';
-  let seed = 42;
-  let fighters = 50;
   let collapsed = false;
+  let systemReducedMotion = false;
+
+  // Svelte JS transitions ignore the CSS reduced-motion rule, so honour both
+  // the OS preference and the in-app motion setting explicitly.
+  onMount(() => {
+    systemReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  });
+  $: reducedMotion = systemReducedMotion || $accessibility.motion === 'reduced';
+  const dur = (ms: number) => (reducedMotion ? 0 : ms);
 
   function toggleCollapsed() {
     collapsed = !collapsed;
     try { localStorage.setItem('j3-replay-collapsed', collapsed ? '1' : '0'); } catch { /* ignore */ }
   }
 
-  // Restore collapsed preference.
+  // Restore minimised preference.
   (function initCollapsed() {
     try { collapsed = localStorage.getItem('j3-replay-collapsed') === '1'; } catch { /* ignore */ }
   })();
@@ -34,18 +44,23 @@
 
 {#if $appMode === 'sim'}
   {#if collapsed}
-    <button class="replay-chip" on:click={toggleCollapsed} aria-label="Show replay panel" title="Show replay panel">
-      🎬 <span>Replay · {state.index + 1}/{state.total}</span>
+    <button class="replay-fab" on:click={toggleCollapsed} aria-label="Restore replay panel"
+      title="Replay · bout {state.index + 1} of {state.total}"
+      style="--progress:{Math.max(0, Math.min(100, state.progress)) * 3.6}deg"
+      in:scale={{ duration: dur(160), start: 0.7 }} out:scale={{ duration: dur(120), start: 0.7 }}>
+      <span class="fab-icon" aria-hidden="true">🎬</span>
+      <span class="fab-badge" aria-hidden="true">{state.index + 1}</span>
     </button>
   {:else}
-  <section class="replay-panel" aria-label="Simulated tournament controls">
+  <section class="replay-panel" aria-label="Simulated tournament controls"
+    in:fly={{ y: 12, duration: dur(200) }} out:fly={{ y: 8, duration: dur(140) }}>
     <header>
       <div>
         <div class="eyebrow">Virtual event · global playback</div>
         <strong>🎬 Simulated tournament</strong>
       </div>
       <div class="header-actions">
-        <button class="mini" on:click={toggleCollapsed} aria-label="Minimize replay panel" title="Minimize replay panel">−</button>
+        <button class="mini" on:click={toggleCollapsed} aria-label="Minimise replay to an icon" title="Minimise to icon">▾</button>
         <button class="mini exit" on:click={() => setAppMode('live')} aria-label="Return to live mode">● Live</button>
       </div>
     </header>
@@ -141,7 +156,7 @@
 
 <style>
   .replay-panel {
-    position:fixed; right:calc(12px + var(--safe-right)); bottom:calc(52px + var(--safe-bottom)); z-index:890; width:min(370px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+    position:fixed; transform-origin: bottom right; right:calc(12px + var(--safe-right)); bottom:calc(52px + var(--safe-bottom)); z-index:890; width:min(370px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
     max-height:min(72vh, 660px); overflow:auto; display:grid; gap:10px; padding:14px;
     border-radius:16px; border:1px solid var(--brand-accent); background:var(--brand-surface-2);
     box-shadow:0 0 0 2px color-mix(in srgb, var(--brand-accent) 20%, transparent), var(--brand-shadow);
@@ -160,9 +175,25 @@
   .console-link { border-color:var(--brand-accent); color:var(--brand-accent); }
   .mini.exit { border-color:var(--win); }
   .header-actions { display:flex; gap:6px; align-items:center; }
-  .replay-chip { position:fixed; right:calc(12px + var(--safe-right)); bottom:calc(52px + var(--safe-bottom)); z-index:890; display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:999px; border:1px solid var(--brand-accent); background:var(--brand-surface-2); color:var(--brand-ink); font-size:.78rem; font-weight:800; cursor:pointer; box-shadow:var(--brand-shadow); }
-  .replay-chip:hover { border-color:var(--brand-primary); }
-  @media (max-width: 700px) { .replay-chip { right:calc(8px + var(--safe-right)); bottom:calc(132px + var(--safe-bottom)); } }
+  .replay-fab {
+    position:fixed; right:calc(12px + var(--safe-right)); bottom:calc(52px + var(--safe-bottom)); z-index:890;
+    width:52px; height:52px; border-radius:50%; border:1px solid var(--brand-accent);
+    background:var(--brand-surface-2); color:var(--brand-ink); cursor:pointer;
+    display:grid; place-items:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
+    transition: transform var(--motion-fast) var(--ease-spring), box-shadow var(--motion-fast) ease;
+  }
+  /* Progress ring behind the icon. */
+  .replay-fab::before {
+    content:''; position:absolute; inset:-4px; border-radius:50%; z-index:-1;
+    background: conic-gradient(var(--brand-accent) var(--progress, 0deg),
+      color-mix(in srgb, var(--brand-accent) 18%, transparent) 0);
+  }
+  .replay-fab:hover { transform:scale(1.08); box-shadow:0 14px 34px rgba(0,0,0,.45); }
+  .replay-fab:active { transform:scale(.95); }
+  .fab-icon { font-size:1.3rem; line-height:1; }
+  .fab-badge { position:absolute; right:-2px; bottom:-2px; min-width:20px; height:20px; padding:0 4px; border-radius:999px; background:var(--brand-primary-fill); color:var(--brand-on-primary); font-size:.62rem; font-weight:900; display:grid; place-items:center; }
+  @media (max-width: 700px) { .replay-fab { right:calc(8px + var(--safe-right)); bottom:calc(132px + var(--safe-bottom)); } }
   .mini.primary { background:var(--brand-primary-fill); color:var(--brand-on-primary); border-color:transparent; }
   .timeline { display:grid; gap:4px; }
   .timeline-top { display:flex; justify-content:space-between; font-size:.72rem; color:var(--brand-muted); }

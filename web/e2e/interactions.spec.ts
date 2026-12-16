@@ -71,13 +71,15 @@ test.describe('Interactive controls', () => {
     expect(errors).toEqual([]);
   });
 
-  test('simulator: step, play and pause', async ({ page }) => {
+  test('simulator: full console owns playback and hides the floating widget', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/simulate');
-    await expect(page.locator('.replay-panel')).toBeVisible();
-    await page.getByRole('button', { name: /Step/ }).click();
-    await expect(page.getByText(/Bout \d+/).first()).toBeVisible();
+    // The full replay console replaces the small modal view entirely.
+    await expect(page.locator('.replay-panel')).toHaveCount(0);
+    await expect(page.locator('.replay-fab')).toHaveCount(0);
     const console = page.locator('.display-shell');
+    await console.getByRole('button', { name: /Step/ }).first().click();
+    await expect(page.getByText(/Bout \d+/).first()).toBeVisible();
     if (await console.getByRole('button', { name: /Pause/ }).isVisible()) {
       await console.getByRole('button', { name: /Pause/ }).click();
     }
@@ -256,6 +258,7 @@ test.describe('Interactive controls', () => {
     await second.getByRole('button', { name: /Advanced options/ }).click(); // close
 
 
+    await page.waitForTimeout(300); // let the last FLIP settle before measuring
     const reorderHandle = first.locator('.drag-handle');
     const target = page.locator('.canvas-item').nth(1);
     const fromBox = await reorderHandle.boundingBox();
