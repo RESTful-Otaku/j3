@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
-  import { api, type DemoIdentity } from '../api';
+  import { api, apiUrl, type DemoIdentity } from '../api';
   import { buildFlavor } from '../build-info';
-  import { landingForRole, session, switchDemoUser, uiRole } from '../auth';
+  import { LOCALES, NAV_LABEL_KEYS, translate } from '../i18n';
+  import { landingForRole, session, signOut, switchDemoUser, uiRole } from '../auth';
   import { eventTitle } from '../event-title';
   import { loadEventBrand } from '../event-brand';
   import { appMode, setAppMode } from '../demo-replay';
@@ -38,6 +39,19 @@
   let navWidth = 244;
   let resizing = false;
   let logoUrl = '';
+  let locale = 'en';
+  function applyLocale(id: string) {
+    locale = id;
+    try { localStorage.setItem('j3-locale', id); } catch { /* ignore */ }
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = id;
+      document.documentElement.dir = LOCALES.find((entry) => entry.id === id)?.dir ?? 'ltr';
+    }
+  }
+  function navText(label: string): string {
+    const key = NAV_LABEL_KEYS[label];
+    return key ? translate(locale, key) : label;
+  }
 
   async function loadLogo() {
     try {
@@ -134,6 +148,7 @@
   }
 
   onMount(() => {
+    applyLocale(localStorage.getItem('j3-locale') || 'en');
     expanded = localStorage.getItem('j3-nav-expanded') === '1';
     navWidth = clampWidth(Number(localStorage.getItem('j3-nav-width')) || 244);
     qaOpen = localStorage.getItem('j3-nav-qa') === '1';
@@ -153,9 +168,20 @@
     };
   });
 
-  function toggle() {
+  let drawerEl: HTMLElement | null = null;
+  let menuButton: HTMLButtonElement | null = null;
+
+  async function toggle() {
     if (isMobile) {
       mobileOpen = !mobileOpen;
+      if (mobileOpen) {
+        // Modal drawer: lock the page, move focus in, and keep Tab inside.
+        document.body.classList.add('drawer-open');
+        await tick();
+        drawerEl?.querySelector<HTMLElement>('button, a[href], input, select')?.focus();
+      } else {
+        closeMobile();
+      }
     } else {
       expanded = !expanded;
       localStorage.setItem('j3-nav-expanded', expanded ? '1' : '0');
@@ -163,7 +189,26 @@
     }
   }
   function closeMobile() {
+    const wasOpen = mobileOpen;
     mobileOpen = false;
+    document.body.classList.remove('drawer-open');
+    if (wasOpen) menuButton?.focus();
+  }
+  function trapDrawerFocus(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || !drawerEl) return;
+    const focusable = Array.from(drawerEl.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    )).filter((element) => element.offsetParent !== null);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
   function normalizePath(p: string) {
     return (p.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/');
@@ -210,18 +255,18 @@
 {#if isMobile}
   <header class="mobile-bar">
     <a class="brand-mark" href={HOME_ROUTE} aria-label="Public dashboard" on:click={closeMobile}>
-      {#if logoUrl}<img class="logo-img" src={logoUrl} alt="" />{:else}J3{/if}
+      {#if logoUrl}<img class="logo-img" src={apiUrl(logoUrl)} alt="" />{:else}J3{/if}
     </a>
     <div class="mobile-bar-center" title={$eventTitle}>
       <span class="mobile-event-label">Event</span>
       <span class="mobile-event-title">{$eventTitle}</span>
     </div>
-    <button class="hamburger" data-guide="nav-mobile-menu" aria-label="Open navigation" aria-expanded={mobileOpen} on:click={toggle}>☰</button>
+    <button class="hamburger" data-guide="nav-mobile-menu" bind:this={menuButton} aria-label="Open navigation" aria-expanded={mobileOpen} on:click={toggle}>☰</button>
   </header>
 
   {#if mobileOpen}
     <button class="scrim" aria-label="Close navigation" on:click={closeMobile}></button>
-    <aside class="mobile-drawer" aria-label="Navigation">
+    <div class="mobile-drawer" bind:this={drawerEl} role="dialog" aria-modal="true" aria-label="Navigation" tabindex="-1" on:keydown={trapDrawerFocus}>
       <div class="drawer-head">
         <button class="close-btn" aria-label="Close navigation" on:click={closeMobile}>✕</button>
         <span class="drawer-title">{$eventTitle}</span>
@@ -244,7 +289,7 @@
                 <a class="drawer-item" class:active={isActive(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}
                   href={item.href} on:click={closeMobile}>
                   <span class="drawer-icon">{item.icon}</span>
-                  <span class="drawer-label">{item.label}</span>
+                  <span class="drawer-label">{navText(item.label)}</span>
                   <span class="drawer-chevron">›</span>
                 </a>
               {/each}
@@ -279,13 +324,19 @@
         </select>
         {#if switchError}<span class="muted small">{switchError}</span>{/if}
       </div>
-    </aside>
+      <button class="help-btn" on:click={async () => { await signOut(); await goto('/login'); }}>⏏ Sign out</button>
+      <label class="locale-picker">Language
+        <select value={locale} on:change={(event) => applyLocale((event.target as HTMLSelectElement).value)}>
+          {#each LOCALES as entry}<option value={entry.id}>{entry.label}</option>{/each}
+        </select>
+      </label>
+    </div>
   {/if}
 {:else}
   <aside class:collapsed={!expanded} class="nav-shell">
     <div class="nav-head">
       <a class="brand-mark" href={HOME_ROUTE} aria-label="Public dashboard">
-        {#if logoUrl}<img class="logo-img" src={logoUrl} alt="" />{:else}J3{/if}
+        {#if logoUrl}<img class="logo-img" src={apiUrl(logoUrl)} alt="" />{:else}J3{/if}
       </a>
       <button class="hamburger" aria-label={expanded ? 'Collapse navigation' : 'Expand navigation'} aria-expanded={expanded} on:click={toggle}>
         {expanded ? '✕' : '☰'}
@@ -332,7 +383,7 @@
                 aria-current={isActive(item.href) ? 'page' : undefined}
                 href={item.href} title={item.label} aria-label={item.label}>
                 <span class="icon">{item.icon}</span>
-                {#if expanded}<span class="label">{item.label}</span>{/if}
+                {#if expanded}<span class="label">{navText(item.label)}</span>{/if}
               </a>
             {/each}
           {/if}
@@ -359,6 +410,12 @@
         </select>
         <span class="muted small">{items.length} available views</span>
         {#if switchError}<span class="muted small">{switchError}</span>{/if}
+        <button class="help-btn" on:click={async () => { await signOut(); await goto('/login'); }}>⏏ Sign out</button>
+        <label class="locale-picker">Language
+          <select value={locale} on:change={(event) => applyLocale((event.target as HTMLSelectElement).value)}>
+            {#each LOCALES as entry}<option value={entry.id}>{entry.label}</option>{/each}
+          </select>
+        </label>
       </div>
     {:else}
       <div class="collapsed-role" title="Viewing as {role}">{role.slice(0, 1).toUpperCase()}</div>
@@ -426,7 +483,7 @@
   .role-picker { display:grid; gap:7px; min-width:0; padding:14px 8px 4px; border-top:1px solid var(--brand-border); overflow:hidden; }
   .role-picker select { width:100%; max-width:100%; min-width:0; padding:9px; border-radius:9px; background:var(--brand-surface-3); color:var(--brand-ink); border:1px solid var(--brand-border); font-size:.86em; }
   .collapsed-role { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:var(--brand-primary); color:var(--brand-on-primary); font-weight:800; margin-top:auto; }
-  .mobile-bar { position:fixed; top:0; left:0; right:0; z-index:810; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(8px + var(--safe-top)) calc(12px + var(--safe-left)) 10px calc(12px + var(--safe-right)); background:var(--brand-surface-2); border-bottom:1px solid var(--brand-border); }
+  .mobile-bar { position:fixed; top:0; left:0; right:0; z-index:810; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left)); background:var(--brand-surface-2); border-bottom:1px solid var(--brand-border); }
   .brand-mark { width:44px; height:44px; border-radius:0; display:flex; align-items:center; justify-content:center; background:var(--brand-primary-fill); color:var(--brand-on-primary); font-family:var(--font-display); font-weight:900; font-size:1.25rem; line-height:1; flex:none; overflow:hidden; }
   .brand-mark .logo-img { width:100%; height:100%; object-fit:contain; border-radius:0; }
   .mobile-bar-center { display:flex; flex-direction:column; gap:1px; min-width:0; flex:1; }
@@ -437,6 +494,9 @@
   .close-btn { background:transparent; border:0; color:var(--brand-ink); font-size:1.25rem; line-height:1; padding:6px; border-radius:10px; cursor:pointer; flex:none; }
   .close-btn:hover { background:color-mix(in srgb, var(--brand-primary) 12%, var(--brand-surface-3)); }
   .drawer-title { font-family:var(--font-display); font-weight:800; font-size:1.05rem; line-height:1.2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--brand-ink); padding-right:6px; }
+  :global(body.drawer-open) { overflow: hidden; }
+  .locale-picker { display:flex; align-items:center; gap:8px; font-size:.78rem; color:var(--brand-muted); }
+  .locale-picker select { padding:6px 8px; border-radius:0; background:var(--brand-surface-3); border:1px solid var(--brand-border); color:var(--brand-ink); }
   .mobile-drawer { position:fixed; top:0; right:0; bottom:0; width:min(92vw, 360px); z-index:830; background:var(--brand-surface-2); border-left:1px solid var(--brand-border); padding:calc(18px + var(--safe-top)) 18px calc(20px + var(--safe-bottom)) 18px; display:flex; flex-direction:column; gap:14px; box-shadow:-20px 0 52px rgba(0,0,0,.5); animation:slide .24s ease-out; overflow-y:auto; }
   .drawer-head { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding-bottom:10px; border-bottom:1px solid var(--brand-border); margin-bottom:2px; }
   .drawer-head .drawer-title { flex:1; }

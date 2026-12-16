@@ -82,8 +82,12 @@ func (s *Server) requireAdmin(w http.ResponseWriter, r *http.Request) bool {
 // admins may manage everybody.
 func canManageUser(actor auth.Role, actorClub string, target auth.Role, targetClub string) bool {
 	switch actor {
-	case auth.RoleAdmin, auth.RoleTournamentRunner:
+	case auth.RoleAdmin:
 		return true
+	case auth.RoleTournamentRunner:
+		// The chain is admin → runner: a runner must never be able to
+		// suspend, delete or reset the password of an admin.
+		return target != auth.RoleAdmin
 	case auth.RoleOfficial:
 		return target == auth.RoleFighter || target == auth.RoleSpectator
 	case auth.RoleClubLeader:

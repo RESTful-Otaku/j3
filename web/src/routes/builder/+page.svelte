@@ -324,7 +324,7 @@
         class:resizing={Boolean(sizing)}
         class:drop-end={Boolean(drag?.moved && drag.dropIndex === widgets.length)}
         bind:this={canvasEl}
-        role="list"
+        role={widgets.length ? 'list' : 'group'}
         aria-label="View canvas"
       >
         {#each widgets as widget, index (widget.id)}

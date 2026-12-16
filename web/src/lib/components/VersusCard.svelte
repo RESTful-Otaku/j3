@@ -1,5 +1,6 @@
 <script lang="ts">
   import FighterCard from './FighterCard.svelte';
+  import { accessibility } from '../accessibility';
 
   export let event = '';
   export let category = '';
@@ -37,7 +38,7 @@
     <span class="m-mat"><span>Mat</span>{mat || '—'}</span>
   </button>
 
-  <div class="versus-row">
+  <div class="versus-row" class:stack={$accessibility.versusLayout === 'stack'}>
     <FighterCard {...r} score={redScore} {event} {category} {mat} expanded={expanded} expandable={false} />
     <div class="score-vs">
       <div class="scores"><strong>{redScore}</strong><span>vs</span><strong>{blueScore}</strong></div>
@@ -63,6 +64,8 @@
     color:var(--brand-muted);
   }
   .versus-row { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; }
+  .versus-row.stack { grid-template-columns:1fr; }
+  .versus-row.stack .score-vs { order:0; }
   .score-vs { display:grid; gap:4px; justify-items:center; }
   .scores { display:flex; align-items:center; gap:8px; font-family:var(--font-display); font-size:1.8rem; font-weight:900; }
   .scores span { font-size:.8rem; color:var(--brand-muted); }

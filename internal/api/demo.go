@@ -12,19 +12,19 @@ import (
 // the venue server is exposed publicly.
 
 type demoAccount struct {
-	ID        string        `json:"id"`
-	Name      string        `json:"name"`
-	Email     string        `json:"email"`
-	Role      auth.Role     `json:"role"`
-	RoleLabel string        `json:"roleLabel"`
-	ClubName  string        `json:"clubName"`
-	Source    string        `json:"source"`
-	Status    string        `json:"status"`
-	Actions   []auth.Action `json:"actions"`
-	PhotoPath string        `json:"photoPath"`
-	AvatarPath string       `json:"avatarPath"`
-	ClubLogo  string        `json:"clubLogo"`
-	ClubColour string       `json:"clubColour"`
+	ID         string        `json:"id"`
+	Name       string        `json:"name"`
+	Email      string        `json:"email"`
+	Role       auth.Role     `json:"role"`
+	RoleLabel  string        `json:"roleLabel"`
+	ClubName   string        `json:"clubName"`
+	Source     string        `json:"source"`
+	Status     string        `json:"status"`
+	Actions    []auth.Action `json:"actions"`
+	PhotoPath  string        `json:"photoPath"`
+	AvatarPath string        `json:"avatarPath"`
+	ClubLogo   string        `json:"clubLogo"`
+	ClubColour string        `json:"clubColour"`
 }
 
 func roleLabel(role auth.Role) string {
@@ -146,7 +146,10 @@ func (s *Server) demoAccounts(w http.ResponseWriter, r *http.Request) {
 		a.Role = effectiveStoredRole(persisted, admin)
 		a.RoleLabel = roleLabel(a.Role)
 		a.Actions = auth.Actions(a.Role)
-		a.PhotoPath = photo; a.AvatarPath = photo; a.ClubLogo = clubLogo; a.ClubColour = clubColour
+		a.PhotoPath = photo
+		a.AvatarPath = photo
+		a.ClubLogo = clubLogo
+		a.ClubColour = clubColour
 		accounts = append(accounts, a)
 	}
 	if err := rows.Err(); err != nil {

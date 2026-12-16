@@ -1,5 +1,9 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { get } from 'svelte/store';
   import FighterPortrait from './FighterPortrait.svelte';
+  import { accessibility } from '../accessibility';
+  import { apiUrl } from '../api';
 
   export let name = 'TBD';
   export let avatarPath = '';
@@ -26,6 +30,9 @@
   $: hasStats = statEntries.length > 0 || heightCm != null || weightKg != null || !!belt || !!category || !!mat || !!gender;
 
   function toggle() { if (expandable) { expanded = !expanded; onToggle(); } }
+
+  // Apply the saved default once; later toggles stay user-controlled.
+  onMount(() => { expanded = get(accessibility).fighterCardDefault; });
 </script>
 
 <div class="fighter-card" class:expanded class:collapsed={!expanded}>
@@ -35,7 +42,7 @@
       {#if score != null}<span class="score-badge">{score}</span>{/if}
     </div>
     <div class="club-line">
-      <img class="club-logo" src={clubLogoSafe} alt={club} loading="lazy" />
+      {#if $accessibility.showClubLogos}<img class="club-logo" src={apiUrl(clubLogoSafe)} alt={club} loading="lazy" />{/if}
       <span class="name">{name}</span>
     </div>
     {#if state}<span class="state">{state}</span>{/if}
@@ -80,7 +87,9 @@
     gap:10px; min-width:0; width:100%;
   }
   .club-logo {
-    width:48px; height:48px; object-fit:cover; border:1px solid var(--brand-border);
+    /* Club crests are logos, not photos: contain (never crop) and keep them
+       subordinate to the fighter portrait. */
+    width:32px; height:32px; object-fit:contain; padding:2px; border:1px solid var(--brand-border);
     background:var(--brand-surface-3); flex:none;
   }
   .name { font-weight:800; min-width:0; overflow-wrap:anywhere; text-align:left; }

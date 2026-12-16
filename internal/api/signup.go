@@ -178,6 +178,19 @@ func (s *Server) enrichCapacity(r *http.Request, eligible []rules.Eligibility) [
 	return eligible
 }
 
+// registrationEventID is the event public sign-up belongs to: the most recent
+// live/published event, never a draft. Sign-ups used to be filed into the
+// hard-coded ev-demo event even when another tournament was active.
+func (s *Server) registrationEventID(r *http.Request) string {
+	var id string
+	if err := s.Store.QueryRowContext(r.Context(), `
+		SELECT id FROM events WHERE status IN ('live', 'published')
+		ORDER BY starts_at DESC, created_at DESC LIMIT 1`).Scan(&id); err == nil {
+		return id
+	}
+	return s.defaultEventID(r)
+}
+
 func (s *Server) signupPreview(w http.ResponseWriter, r *http.Request) {
 	var req signupRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -189,7 +202,7 @@ func (s *Server) signupPreview(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, err.Error())
 		return
 	}
-	categories, err := s.categoriesForSignup(r, "ev-demo")
+	categories, err := s.categoriesForSignup(r, s.registrationEventID(r))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -253,7 +266,8 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	categories, err := s.categoriesForSignup(r, "ev-demo")
+	eventID := s.registrationEventID(r)
+	categories, err := s.categoriesForSignup(r, eventID)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -366,8 +380,8 @@ func (s *Server) signup(w http.ResponseWriter, r *http.Request) {
 		for _, categoryID := range req.CategoryIDs {
 			if _, err := tx.ExecContext(r.Context(), `
 				INSERT OR IGNORE INTO entrants (id, event_id, fighter_id, category_id, club_id)
-				VALUES (?, 'ev-demo', ?, ?, NULLIF(?, ''))`,
-				newID("ent"), fighterID, categoryID, req.ClubID); err != nil {
+				VALUES (?, ?, ?, ?, NULLIF(?, ''))`,
+				newID("ent"), eventID, fighterID, categoryID, req.ClubID); err != nil {
 				writeError(w, err)
 				return
 			}

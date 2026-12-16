@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { initials, clockText } from '../../../lib/format';
+  import { initials, clockText, winnerCorner } from '../../../lib/format';
   import {
     api,
+    apiUrl,
     livePoll,
     type DemoFight,
     type EventDisplayInfo,
@@ -85,8 +86,8 @@
   }
   function method(fight: DemoFight | undefined, corner: 'red' | 'blue') {
     if (!fight?.outcome) return '';
-    const isWinner = (corner === 'red' && fight.outcome === 'win_red') ||
-      (corner === 'blue' && fight.outcome === 'win_blue');
+    const isWinner = (corner === 'red' && winnerCorner(fight.outcome) === 'red') ||
+      (corner === 'blue' && winnerCorner(fight.outcome) === 'blue');
     if (fight.outcome === 'draw') return 'DP';
     const submission = fight.events.some((e) => e.kind === 'submission');
     const technical = fight.outcome.startsWith('dq') || fight.state === 'forfeit';
@@ -151,8 +152,8 @@
       <div class="fighter-row">
         <section class="fighter-hero" class:celebrate={celebrate && method(selected, 'red').startsWith('W')}>
           <div class="portrait">
-            {#if selected.red.avatarPath}<img class="fighter-photo" src={selected.red.avatarPath} alt={selected.red.name} />{:else}{initials(selected.red.name || 'TBD')}{/if}
-            <span class="club-crest" style="background:{selected.red.clubColour};">{#if selected.red.logoPath}<img src={selected.red.logoPath} alt="" />{:else}{initials(selected.red.club || 'IND')}{/if}</span>
+            {#if selected.red.avatarPath}<img class="fighter-photo" src={apiUrl(selected.red.avatarPath)} alt={selected.red.name} />{:else}{initials(selected.red.name || 'TBD')}{/if}
+            <span class="club-crest" style="background:{selected.red.clubColour};">{#if selected.red.logoPath}<img src={apiUrl(selected.red.logoPath)} alt="" />{:else}{initials(selected.red.club || 'IND')}{/if}</span>
           </div>
           <div class="who">
             <div class="name">{selected.red.name || 'TBD'}</div>
@@ -198,8 +199,8 @@
             </div>
           </div>
           <div class="portrait">
-            {#if selected.blue.avatarPath}<img class="fighter-photo" src={selected.blue.avatarPath} alt={selected.blue.name} />{:else}{initials(selected.blue.name || 'TBD')}{/if}
-            <span class="club-crest" style="background:{selected.blue.clubColour};">{#if selected.blue.logoPath}<img src={selected.blue.logoPath} alt="" />{:else}{initials(selected.blue.club || 'IND')}{/if}</span>
+            {#if selected.blue.avatarPath}<img class="fighter-photo" src={apiUrl(selected.blue.avatarPath)} alt={selected.blue.name} />{:else}{initials(selected.blue.name || 'TBD')}{/if}
+            <span class="club-crest" style="background:{selected.blue.clubColour};">{#if selected.blue.logoPath}<img src={apiUrl(selected.blue.logoPath)} alt="" />{:else}{initials(selected.blue.club || 'IND')}{/if}</span>
           </div>
         </section>
       </div>
@@ -208,7 +209,7 @@
     <div class="officials-strip">
       {#each officials as official (official.id + official.role)}
         <div class="official slide-in">
-          <span class="face">{#if (official as any).photoPath}<img src={(official as any).photoPath} alt="" />{:else}{initials(official.name)}{/if}</span>
+          <span class="face">{#if (official as any).photoPath}<img src={apiUrl((official as any).photoPath)} alt="" />{:else}{initials(official.name)}{/if}</span>
           <span><span class="role">{official.role}</span><br /><span class="name">{official.name}</span></span>
         </div>
       {:else}

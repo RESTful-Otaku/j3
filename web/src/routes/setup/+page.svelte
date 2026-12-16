@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { reloadEventBrand } from '../../lib/event-brand';
   import { api, type CreateTournamentRequest } from '../../lib/api';
   import { notify, notifySuccess, notifyError, notifyWarning } from '../../lib/toast';
   import HelpTip from '../../lib/components/HelpTip.svelte';
@@ -254,6 +255,7 @@
     };
     try {
       const result = await api.createTournament(payload);
+      await reloadEventBrand();
       const generated = await autoRun();
       guideAction('tournament-created', { eventId: result.eventId });
       notifySuccess(`Tournament created · ${result.disciplineCount} disciplines · ${result.categoryCount} categories · ${result.inviteCount} invites`);

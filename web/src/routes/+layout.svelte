@@ -7,10 +7,9 @@
   import TourOverlay from '../lib/components/TourOverlay.svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { ensureQaFirstRun, syncRoleFromSession, uiRole } from '../lib/auth';
-import { LOCALES } from '../lib/i18n';
+  import { ensureQaFirstRun, session, syncRoleFromSession, uiRole } from '../lib/auth';
   import { setRole } from '../lib/nav';
-  import { apiUrl, flushOutbox } from '../lib/api';
+  import { apiUrl, authSettled, flushOutbox } from '../lib/api';
   import { notifySuccess } from '../lib/toast';
   import { canAccessPath, currentRole, isPhoneWidth, phoneHome } from '../lib/nav';
   import { labelTableRows } from '../lib/responsive';
@@ -24,15 +23,22 @@ import { LOCALES } from '../lib/i18n';
   let ready = false;
   let online = true;
   let docsRoute = false;
-  let locale = 'en';
+  let chromeless = false;
 
   function syncRoute() {
     const path = window.location.pathname;
     docsRoute = path.startsWith('/docs') || path === '/apidocs';
+    // Broadcast overlay is embedded (OBS/browser source): no app chrome and a
+    // transparent page so it composites over the stream.
+    chromeless = path === '/overlay';
+    document.documentElement.dataset.chromeless = chromeless ? 'on' : 'off';
   }
 
-  function guard() {
+  async function guard() {
     if (typeof window === 'undefined') return;
+    // On a cold load the lazy demo sign-in may still be in flight; redirecting
+    // before it settles would bounce an operator route to '/'.
+    if (!session()) await authSettled();
     syncRoleFromSession();
     const role = currentRole();
     const path = window.location.pathname;
@@ -45,7 +51,7 @@ import { LOCALES } from '../lib/i18n';
     }
   }
 
-  afterNavigate(() => { syncRoute(); labelTableRows(); guard(); syncReplayUrl(); });
+  afterNavigate(() => { syncRoute(); labelTableRows(); void guard(); syncReplayUrl(); });
   onMount(() => {
     const sync = () => {
       mobile = window.innerWidth <= 820;
@@ -54,12 +60,13 @@ import { LOCALES } from '../lib/i18n';
     sync();
     syncRoute();
 
-    const onResize = () => { sync(); guard(); };
+    const onResize = () => { sync(); void guard(); };
     const onPasswordRequired = () => { void goto('/login?password=1'); };
     window.addEventListener('resize', onResize);
     const onOnline = () => { void flushOutbox().catch(() => {}); };
     window.addEventListener('online', onOnline);
-    window.addEventListener('j3-session-changed', guard);
+    const onSessionChanged = () => void guard();
+    window.addEventListener('j3-session-changed', onSessionChanged);
     window.addEventListener('j3-password-change-required', onPasswordRequired);
 
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) { navigator.serviceWorker.register(resolve('/') + 'service-worker.js').catch(() => {}); }
@@ -75,10 +82,10 @@ import { LOCALES } from '../lib/i18n';
         setRole(uiRole(qaSession.role));
         notifySuccess('QA demo ready · signed in as Admin');
       }
-      guard();
+      void guard();
       ready = true;
     }).catch(() => {
-      guard();
+      void guard();
       ready = true;
     });
     const healthTimer = setInterval(async () => {
@@ -93,7 +100,7 @@ import { LOCALES } from '../lib/i18n';
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('online', onOnline);
-      window.removeEventListener('j3-session-changed', guard);
+      window.removeEventListener('j3-session-changed', onSessionChanged);
       window.removeEventListener('j3-password-change-required', onPasswordRequired);
       clearInterval(healthTimer);
       clearInterval(labelTimer);
@@ -101,23 +108,19 @@ import { LOCALES } from '../lib/i18n';
   });
 </script>
 
-{#if !docsRoute}<NavShell />{/if}
-{#if !docsRoute}<DemoReplay />{/if}
-<label class="field" style="margin-left:14px; margin-right:8px;">Language
-  <select bind:value={locale} on:change={(e)=>{const t=e.target as HTMLSelectElement;document.documentElement.lang=t.value; document.documentElement.dir=(LOCALES.find(l=>l.id===t.value)?.dir)||"ltr";}}>
-    {#each LOCALES as l}<option value={l.id}>{l.label}</option>{/each}
-  </select>
-</label>
-<div class="link-status" aria-live="polite"><span class:down={!online}></span>{online ? 'Live link' : 'Offline'}</div>
+{#if !docsRoute && !chromeless}<NavShell />{/if}
+{#if !docsRoute && !chromeless}<DemoReplay />{/if}
+{#if !chromeless}<div class="link-status" aria-live="polite"><span class:down={!online}></span>{online ? 'Live link' : 'Offline'}</div>{/if}
 <ToastHost />
-{#if !docsRoute}<TourOverlay />{/if}
-<div class:mobile class:docs={docsRoute} class="app-content">
+{#if !docsRoute && !chromeless}<TourOverlay />{/if}
+<div class:mobile class:docs={docsRoute} class:chromeless class="app-content">
   {#if ready}<slot />{/if}
 </div>
 
 <style>
   .app-content { margin-left:var(--nav-width, 244px); transition:margin-left .2s ease; min-height:100vh; }
   .app-content.docs { margin-left:0; }
+  .app-content.chromeless { margin-left:0; padding-top:0; }
   .app-content.mobile {
     padding-top:calc(var(--mobile-bar-height) + var(--safe-top));
     padding-bottom:calc(12px + var(--safe-bottom));

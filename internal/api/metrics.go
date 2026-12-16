@@ -76,4 +76,6 @@ func (r *statusRecorder) Flush() {
 
 func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
-func (s *Server) metricsHandler(w http.ResponseWriter, _ *http.Request) { serverMetrics.writePrometheus(w) }
+func (s *Server) metricsHandler(w http.ResponseWriter, _ *http.Request) {
+	serverMetrics.writePrometheus(w)
+}

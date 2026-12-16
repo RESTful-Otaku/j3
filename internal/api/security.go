@@ -23,7 +23,6 @@ var publicGetRoutes = map[string]bool{
 	"/api/v1/demo/schedule": true, "/api/v1/demo/event-config": true,
 	"/api/v1/demo/team-rankings": true, "/api/v1/demo/techniques": true,
 	"/api/v1/demo/announcements": true, "/api/v1/demo/suggestions": true,
-	"/api/v1/templates":     true,
 	"/api/v1/events/stream": true,
 }
 
@@ -36,6 +35,13 @@ func isPublic(r *http.Request) bool {
 		return true
 	}
 	if r.Method == http.MethodGet && publicGetRoutes[r.URL.Path] {
+		return true
+	}
+	// Uploaded media is referenced by plain <img src>, which cannot carry a
+	// bearer token. Names are random, files are validated PNGs and no listing
+	// is served, so public read is safe and required for the UI to render.
+	if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		strings.HasPrefix(r.URL.Path, "/uploads/") {
 		return true
 	}
 	if r.Method == http.MethodPost && r.URL.Path == "/api/v1/invites/accept" {
@@ -101,7 +107,7 @@ func parseSessionExpiry(value string) (time.Time, error) {
 func (s *Server) requireAction(w http.ResponseWriter, r *http.Request, resource, action string) bool {
 	identity, ok := auth.FromContext(r.Context())
 	if !ok {
-		http.Error(w, `{"error":"authentication required"}`, http.StatusUnauthorized)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
 		return false
 	}
 	role, ok := s.effectiveRole(r)
@@ -110,7 +116,7 @@ func (s *Server) requireAction(w http.ResponseWriter, r *http.Request, resource,
 	}
 	column := map[string]string{"view": "can_view", "create": "can_create", "edit": "can_edit", "delete": "can_delete"}[action]
 	if column == "" {
-		http.Error(w, `{"error":"invalid action"}`, http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid action"})
 		return false
 	}
 	var allowed int
@@ -124,11 +130,11 @@ func (s *Server) requireAction(w http.ResponseWriter, r *http.Request, resource,
 			allowed = 1
 		}
 	} else if err != nil {
-		http.Error(w, `{"error":"authorization unavailable"}`, http.StatusServiceUnavailable)
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "authorization unavailable"})
 		return false
 	}
 	if allowed != 1 {
-		http.Error(w, `{"error":"forbidden"}`, http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
 		return false
 	}
 	return true

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -109,13 +110,14 @@ func (s *Server) startLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var mustChangePassword bool
+	var userID, persisted string
+	var isAdmin, mustChange int
 	if provider == "password" {
 		var hash string
 		var status string
-		var mustChange int
 		if err := s.Store.QueryRowContext(r.Context(),
-			`SELECT password_hash, status, must_change_password FROM users WHERE lower(email) = ?`, body.Email).
-			Scan(&hash, &status, &mustChange); err != nil {
+			`SELECT id, password_hash, role, is_admin, status, must_change_password FROM users WHERE lower(email) = ?`, body.Email).
+			Scan(&userID, &hash, &persisted, &isAdmin, &status, &mustChange); err != nil {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 			return
 		}
@@ -134,9 +136,35 @@ func (s *Server) startLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Without a second-factor delivery channel, requiring a code would make
+	// the account impossible to use. Production therefore defaults to a direct
+	// session; demo keeps the challenge so the MFA flow stays demoable.
+	if provider == "password" && mfaMode() == "off" {
+		s.grantSession(w, r, body.Email, userID, auth.VirtualRole(persisted, isAdmin == 1), mustChangePassword, false)
+		return
+	}
+	if mfaMode() == "required" && !demoMode() {
+		// Fail closed and say why: the operator asked for MFA but no channel
+		// (email, SMS, push) is configured in this build.
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+			"error": "multi-factor authentication is required but no delivery channel is configured",
+		})
+		return
+	}
+
 	code := randomCode()
 	challenges.mu.Lock()
-	challenges.m[body.Email] = authChallenge{Email: body.Email, Method: provider, Code: code, Expires: time.Now().Add(5 * time.Minute)}
+	now := time.Now()
+	for email, challenge := range challenges.m {
+		if now.After(challenge.Expires) {
+			delete(challenges.m, email)
+		}
+	}
+	// Bound memory even if an attacker rotates emails faster than they expire.
+	if len(challenges.m) > 10000 {
+		challenges.m = map[string]authChallenge{}
+	}
+	challenges.m[body.Email] = authChallenge{Email: body.Email, Method: provider, Code: code, Expires: now.Add(5 * time.Minute)}
 	challenges.mu.Unlock()
 	response := map[string]any{
 		"challengeId": body.Email, "mfaRequired": true, "provider": provider,
@@ -146,6 +174,52 @@ func (s *Server) startLogin(w http.ResponseWriter, r *http.Request) {
 		response["demoCode"] = code
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+// mfaMode reports whether password logins need a second step.
+// J3_MFA=off|demo|required overrides; otherwise demo challenges and
+// production signs in directly (no code delivery exists yet).
+func mfaMode() string {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("J3_MFA"))) {
+	case "off", "0", "false":
+		return "off"
+	case "required", "on", "1":
+		return "required"
+	case "demo":
+		return "demo"
+	}
+	if demoMode() {
+		return "demo"
+	}
+	return "off"
+}
+
+// grantSession mints a bearer session and also prunes expired rows, so the
+// sessions table cannot grow forever on a long-running venue server.
+func (s *Server) grantSession(w http.ResponseWriter, r *http.Request, email, userID string,
+	role auth.Role, mustChange, mfaVerified bool) {
+	buf := make([]byte, 24)
+	if _, err := rand.Read(buf); err != nil {
+		writeError(w, err)
+		return
+	}
+	token := hex.EncodeToString(buf)
+	if _, err := s.Store.ExecContext(r.Context(), `
+		INSERT INTO sessions (token, user_id, role, expires_at)
+		VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+12 hours'))`,
+		token, userID, string(role)); err != nil {
+		writeError(w, err)
+		return
+	}
+	_, _ = s.Store.ExecContext(r.Context(),
+		`DELETE FROM sessions WHERE julianday(expires_at) < julianday('now')`)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token": token, "email": email,
+		"role": string(role), "userId": userID,
+		"mfaRequired": false, "mfaVerified": mfaVerified,
+		"mustChangePassword": mustChange,
+		"expiresAt":          time.Now().Add(12 * time.Hour).Format(time.RFC3339),
+	})
 }
 
 func (s *Server) verifyLogin(w http.ResponseWriter, r *http.Request) {
@@ -191,22 +265,7 @@ func (s *Server) verifyLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "account is not active"})
 		return
 	}
-	buf := make([]byte, 24)
-	_, _ = rand.Read(buf)
-	token := hex.EncodeToString(buf)
-	_, err := s.Store.ExecContext(r.Context(), `
-		INSERT INTO sessions (token, user_id, role, expires_at)
-		VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+12 hours'))`, token, userID, string(role))
-	if err != nil {
-		writeError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"token": token, "email": body.Email,
-		"role": string(role), "userId": userID,
-		"mustChangePassword": mustChange == 1,
-		"expiresAt":          time.Now().Add(12 * time.Hour).Format(time.RFC3339),
-	})
+	s.grantSession(w, r, email, userID, role, mustChange == 1, true)
 }
 
 // changeOwnPassword lets a freshly bootstrapped owner replace the one-time
@@ -223,13 +282,15 @@ func (s *Server) refreshSession(w http.ResponseWriter, r *http.Request) {
 	buf := make([]byte, 24)
 	_, _ = rand.Read(buf)
 	token := hex.EncodeToString(buf)
-	_, _ = s.Store.ExecContext(r.Context(), `DELETE FROM sessions WHERE token = ?`, old)
+	// Issue the replacement before revoking the old token: a failed insert must
+	// never leave the caller logged out with no usable session.
 	if _, err := s.Store.ExecContext(r.Context(),
 		`INSERT INTO sessions (token, user_id, role, expires_at) VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+12 hours'))`,
 		token, identity.UserID, role); err != nil {
 		writeError(w, err)
 		return
 	}
+	_, _ = s.Store.ExecContext(r.Context(), `DELETE FROM sessions WHERE token = ?`, old)
 	writeJSON(w, http.StatusOK, map[string]any{"token": token, "email": ""})
 }
 

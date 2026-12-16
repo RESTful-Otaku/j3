@@ -46,7 +46,7 @@
             <td>{permission.resource}</td>
             {#each [['view', permission.canView],['create', permission.canCreate],['edit', permission.canEdit],['delete', permission.canDelete]] as [flag, value]}
               <td><label class="switch">
-                <input type="checkbox" checked={Boolean(value)} on:change={(event) => toggle(permission, flag as any, (event.target as HTMLInputElement).checked)} />
+                <input type="checkbox" aria-label={`${flag} ${permission.resource} for ${permission.role}`} checked={Boolean(value)} on:change={(event) => toggle(permission, flag as any, (event.target as HTMLInputElement).checked)} />
                 <span class="slider"></span>
               </label></td>
             {/each}

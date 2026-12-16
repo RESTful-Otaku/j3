@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getJson, postJson, type InviteLink } from '../../lib/api';
+  import { deleteJson, getJson, postJson, type InviteLink } from '../../lib/api';
   import { notifySuccess, notifyError } from '../../lib/toast';
   import ConfirmDialog from '../../lib/components/ConfirmDialog.svelte';
   import Pagination from '../../lib/components/Pagination.svelte';
@@ -81,12 +81,27 @@
 
   function toggleOne(id: string, on: boolean) { const n = new Set(selected); on ? n.add(id) : n.delete(id); selected = n; }
   function toggleAll(on: boolean) { selected = on ? new Set(filtered.map(u=>u.id)) : new Set(); }
-  async function deleteUsers(ids: string[]) { for (const id of ids) { await fetch(`/api/v1/demo/admin/users/${id}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' } }).catch(()=>{}); } notifySuccess(`${ids.length} account(s) deleted`); selected = new Set(); await load(); }
+  async function deleteUsers(ids: string[]) {
+    let deleted = 0;
+    const failures: string[] = [];
+    for (const id of ids) {
+      try { await deleteJson(`/api/v1/demo/admin/users/${encodeURIComponent(id)}`); deleted++; }
+      catch (error) { failures.push(`${id}: ${error instanceof Error ? error.message : 'failed'}`); }
+    }
+    if (deleted > 0) notifySuccess(`${deleted} account(s) deleted`);
+    if (failures.length > 0) notifyError(`${failures.length} account(s) not deleted · ${failures[0]}`);
+    selected = new Set(); await load();
+  }
   function askDelete(ids: string[]) { pendingDeleteIds = ids; confirmDeleteOpen = true; }
 
   $: filtered = users.filter((user) =>
     (!role || user.role === role) &&
     `${user.name} ${user.email} ${user.club}`.toLowerCase().includes(search.toLowerCase()));
+  // Keep the page in range when a filter shrinks the list (Pagination clamps
+  // only its own copy, so the table would otherwise render an empty page).
+  $: if (adminPage > 1 && adminPage > Math.max(1, Math.ceil(filtered.length / adminPageSize))) {
+    adminPage = Math.max(1, Math.ceil(filtered.length / adminPageSize));
+  }
 </script>
 
 <svelte:head><title>J3 · Account administration</title></svelte:head>
@@ -121,7 +136,7 @@
 
   <div class="card" style="margin-bottom:16px; display:flex; gap:10px; flex-wrap:wrap;">
     <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Search name, email or club…" bind:value={search} />
-    <select class="tab" style="color:var(--brand-ink);" bind:value={role}>
+    <select class="tab" aria-label="Filter by role" style="color:var(--brand-ink);" bind:value={role}>
       <option value="">All roles</option>
       {#each ['admin','tournament_runner','official','club_leader','fighter','spectator'] as r}<option value={r}>{r}</option>{/each}
     </select>

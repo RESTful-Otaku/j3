@@ -50,16 +50,24 @@ type liveEvent struct {
 type LiveHub struct {
 	mu   sync.Mutex
 	subs map[chan liveEvent]bool
+	max  int
 }
 
-func newLiveHub() *LiveHub { return &LiveHub{subs: map[chan liveEvent]bool{}} }
+func newLiveHub() *LiveHub {
+	return &LiveHub{subs: map[chan liveEvent]bool{}, max: envInt("J3_SSE_MAX_CONNECTIONS", 512)}
+}
 
-func (h *LiveHub) subscribe() chan liveEvent {
-	ch := make(chan liveEvent, 32)
+// subscribe returns ok=false when the connection cap is reached, so a public
+// stream cannot be used to exhaust goroutines and memory.
+func (h *LiveHub) subscribe() (chan liveEvent, bool) {
 	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.max > 0 && len(h.subs) >= h.max {
+		return nil, false
+	}
+	ch := make(chan liveEvent, 32)
 	h.subs[ch] = true
-	h.mu.Unlock()
-	return ch
+	return ch, true
 }
 
 func (h *LiveHub) unsubscribe(ch chan liveEvent) {
@@ -209,15 +217,28 @@ func (s *Server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Vary", "Origin")
 	}
-	ch := s.Hub.subscribe()
+	// Disable intermediary buffering; SSE must reach displays immediately.
+	w.Header().Set("X-Accel-Buffering", "no")
+	ch, ok := s.Hub.subscribe()
+	if !ok {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "too many live connections; try again shortly"})
+		return
+	}
 	defer s.Hub.unsubscribe(ch)
-	fmt.Fprint(w, "data: {\"type\":\"connected\"}\n\n")
+	fmt.Fprint(w, "retry: 3000\ndata: {\"type\":\"connected\"}\n\n")
 	flusher.Flush()
+	heartbeat := time.NewTicker(20 * time.Second)
+	defer heartbeat.Stop()
 	for {
 		select {
 		case event := <-ch:
 			data, _ := json.Marshal(event)
 			fmt.Fprintf(w, "data: %s\n\n", data)
+			flusher.Flush()
+		case <-heartbeat.C:
+			// Comment frame: keeps proxies and mobile NATs from dropping an
+			// idle stream without inventing a fake state event.
+			fmt.Fprint(w, ": keepalive\n\n")
 			flusher.Flush()
 		case <-r.Context().Done():
 			return
@@ -392,10 +413,12 @@ func (s *Server) startHold(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	payload, _ := json.Marshal(body)
+	// INSERT ... SELECT derives the sequence atomically, so a hold racing a
+	// score can never collide on UNIQUE(fight_id, seq).
 	_, _ = s.Store.ExecContext(r.Context(), `
 		INSERT INTO score_events (fight_id, seq, kind, corner, payload_json)
-		VALUES (?, COALESCE((SELECT MAX(seq)+1 FROM score_events WHERE fight_id=?),1), 'hold', ?, ?)`,
-		id, id, body.Corner, string(payload))
+		SELECT ?, COALESCE(MAX(seq),0)+1, 'hold', ?, ? FROM score_events WHERE fight_id = ?`,
+		id, body.Corner, string(payload), id)
 	s.audit(r, "fight.hold", "fight", id, string(payload))
 	s.broadcastFight(r, id, "fight.hold")
 	s.getFightState(w, r)
@@ -417,9 +440,16 @@ func (s *Server) undoFightEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	seq := int(nullableSeq.Int64)
-	if _, err := s.Store.ExecContext(r.Context(),
-		`DELETE FROM score_events WHERE fight_id = ? AND seq = ?`, id, seq); err != nil {
+	// Delete the current maximum in one statement and check the row count, so
+	// two simultaneous undos cannot both claim to have removed the same event.
+	res, err := s.Store.ExecContext(r.Context(),
+		`DELETE FROM score_events WHERE fight_id = ? AND seq = (SELECT MAX(seq) FROM score_events WHERE fight_id = ?)`, id, id)
+	if err != nil {
 		writeError(w, err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "state changed; retry"})
 		return
 	}
 	s.audit(r, "fight.undo", "fight", id, fmt.Sprintf(`{"seq":%d}`, seq))
@@ -460,7 +490,7 @@ func (s *Server) submitFight(w http.ResponseWriter, r *http.Request) {
 	s.broadcastState("brackets")
 	s.broadcastState("medals")
 	s.broadcastState("standings")
-	_, _ = s.recomputeAwards(r.Context(), s.defaultEventID(r))
+	s.recomputeAwardsForFight(r, id)
 	s.getFightState(w, r)
 }
 

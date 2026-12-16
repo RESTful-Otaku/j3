@@ -34,6 +34,39 @@ func TestRateLimitReturns429OnSensitivePath(t *testing.T) {
 	}
 }
 
+func TestRateLimitIgnoresSpoofedForwardingHeaders(t *testing.T) {
+	t.Setenv("J3_RATE_LIMIT", "1")
+	t.Setenv("J3_RATE_LIMIT_AUTH_PER_MIN", "1")
+	t.Setenv("J3_RATE_LIMIT_AUTH_BURST", "1")
+	srv := seededAuthServerNoRL(t)
+	h := srv.Handler()
+
+	call := func(remote, forwarded string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", nil)
+		req.RemoteAddr = remote
+		req.Header.Set("X-Forwarded-For", forwarded)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	// Direct client: spoofing X-Forwarded-For must not buy a fresh bucket.
+	if code := call("1.2.3.4:1000", "9.9.9.9"); code == http.StatusTooManyRequests {
+		t.Fatal("first request should not be rate limited")
+	}
+	if code := call("1.2.3.4:1001", "9.9.9.8"); code != http.StatusTooManyRequests {
+		t.Fatalf("spoofed X-Forwarded-For created a new bucket: got %d, want 429", code)
+	}
+
+	// Trusted (loopback) reverse proxy: its forwarded client addresses are honoured.
+	if code := call("127.0.0.1:1002", "8.8.8.8"); code == http.StatusTooManyRequests {
+		t.Fatal("first proxied client should not be rate limited")
+	}
+	if code := call("127.0.0.1:1003", "8.8.4.4"); code == http.StatusTooManyRequests {
+		t.Fatal("a different proxied client should have its own bucket")
+	}
+}
+
 func TestRateLimitDisabled(t *testing.T) {
 	t.Setenv("J3_RATE_LIMIT", "0")
 	srv := seededAuthServerNoRL(t)

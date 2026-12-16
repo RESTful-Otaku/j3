@@ -5,8 +5,9 @@
   import { LOCALES, translate } from '../../lib/i18n';
   import { notifySuccess, notifyError } from '../../lib/toast';
   import { setTheme, themeChoice, type ThemeChoice } from '../../lib/theme';
-  import { setAccessibility } from '../../lib/accessibility';
+  import { accessibility, setAccessibility } from '../../lib/accessibility';
   import { resetAppToDefaults } from '../../lib/reset';
+  import { guideAction } from '../../lib/guide';
 
   const KEY = 'j3-settings-v1';
   const locales = [
@@ -50,6 +51,8 @@
     document.documentElement.lang = settings.locale;
     const localeInfo = LOCALES.find((item) => item.id === settings.locale);
     document.documentElement.dir = localeInfo?.dir ?? 'ltr';
+    // One shared key with the navigation language picker.
+    try { localStorage.setItem('j3-locale', settings.locale); } catch { /* ignore */ }
   }
   function applyTheme() {
     setTheme(settings.appearance);
@@ -60,6 +63,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(settings));
       applyTheme();
+      guideAction('settings-saved');
       notifySuccess('Settings saved');
     } catch (error) {
       notifyError(error instanceof Error ? error.message : 'Save failed');
@@ -106,9 +110,10 @@
     <a class="btn" href="/">← Back</a>
   </header>
 
-  <section class="card">
+  <section class="card card-profile">
     <div class="eyebrow">Profile</div>
     <h2>Your details</h2>
+    <p class="muted small">Saved on this device for the demo. Eligibility data used for seeding comes from the venue server's fighter record.</p>
     <div class="field-row">
       <label class="field">Full name
         <input bind:value={settings.name} required />
@@ -133,7 +138,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card card-stats">
     <div class="eyebrow">Stats &amp; units</div>
     <h2>Height &amp; weight</h2>
     <div class="tabs" style="margin-top:8px;">
@@ -151,7 +156,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card card-belt">
     <div class="eyebrow">Rank / grade</div>
     <h2>Belt</h2>
     <div class="belt-row" style="margin-top:10px;">
@@ -175,7 +180,7 @@
     {/if}
   </section>
 
-  <section class="card">
+  <section class="card card-prefs">
     <div class="eyebrow">Appearance &amp; language</div>
     <h2>Preferences</h2>
     <div class="field-row">
@@ -195,68 +200,68 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card card-a11y">
     <div class="eyebrow">Accessibility</div>
     <h2>Reading &amp; vision</h2>
     <div class="field-row">
       <label class="field">Text size
-        <select on:change={(e) => setAccessibility({ fontScale: (e.target as HTMLSelectElement).value as any })}>
+        <select value={$accessibility.fontScale} on:change={(e) => setAccessibility({ fontScale: (e.target as HTMLSelectElement).value as any })}>
           <option value="normal">Normal</option>
           <option value="large">Larger</option>
           <option value="x-large">Extra large</option>
         </select>
       </label>
       <label class="field">Contrast
-        <select on:change={(e) => setAccessibility({ contrast: (e.target as HTMLSelectElement).value as any })}>
+        <select value={$accessibility.contrast} on:change={(e) => setAccessibility({ contrast: (e.target as HTMLSelectElement).value as any })}>
           <option value="normal">Normal</option>
           <option value="high">High contrast</option>
         </select>
       </label>
       <label class="field">Colour
-        <select on:change={(e) => setAccessibility({ colourMode: (e.target as HTMLSelectElement).value as any })}>
+        <select value={$accessibility.colourMode} on:change={(e) => setAccessibility({ colourMode: (e.target as HTMLSelectElement).value as any })}>
           <option value="colour">Colour</option>
           <option value="monochrome">Monochrome (vision-impaired)</option>
         </select>
       </label>
       <label class="field">Motion
-        <select on:change={(e) => setAccessibility({ motion: (e.target as HTMLSelectElement).value as any })}>
+        <select value={$accessibility.motion} on:change={(e) => setAccessibility({ motion: (e.target as HTMLSelectElement).value as any })}>
           <option value="system">System</option>
           <option value="reduced">Reduced motion</option>
         </select>
       </label>
     </div>
-    <label class="check"><input type="checkbox" on:change={(e) => setAccessibility({ dyslexic: (e.target as HTMLInputElement).checked })} /> Dyslexic-friendly reading (spacing + type)</label>
+    <label class="check"><input type="checkbox" checked={$accessibility.dyslexic} on:change={(e) => setAccessibility({ dyslexic: (e.target as HTMLInputElement).checked })} /> Dyslexic-friendly reading (spacing + type)</label>
     <div class="field-row">
       <label class="field">Cards default
-        <select on:change={(e) => setAccessibility({ cardExpandedDefault: (e.target as HTMLSelectElement).value === 'expanded' })}>
+        <select value={$accessibility.cardExpandedDefault ? 'expanded' : 'shrunk'} on:change={(e) => setAccessibility({ cardExpandedDefault: (e.target as HTMLSelectElement).value === 'expanded' })}>
           <option value="shrunk">Shrunk (minimal)</option>
           <option value="expanded">Expanded</option>
         </select>
       </label>
       <label class="field">Fighter cards default
-        <select on:change={(e) => setAccessibility({ fighterCardDefault: (e.target as HTMLSelectElement).value === 'expanded' })}>
+        <select value={$accessibility.fighterCardDefault ? 'expanded' : 'shrunk'} on:change={(e) => setAccessibility({ fighterCardDefault: (e.target as HTMLSelectElement).value === 'expanded' })}>
           <option value="shrunk">Shrunk</option>
           <option value="expanded">Expanded</option>
         </select>
       </label>
       <label class="field">Density
-        <select on:change={(e) => setAccessibility({ density: (e.target as HTMLSelectElement).value as any })}>
+        <select value={$accessibility.density} on:change={(e) => setAccessibility({ density: (e.target as HTMLSelectElement).value as any })}>
           <option value="comfortable">Comfortable</option>
           <option value="compact">Compact</option>
         </select>
       </label>
       <label class="field">Versus layout
-        <select on:change={(e) => setAccessibility({ versusLayout: (e.target as HTMLSelectElement).value as any })}>
+        <select value={$accessibility.versusLayout} on:change={(e) => setAccessibility({ versusLayout: (e.target as HTMLSelectElement).value as any })}>
           <option value="side">Side-by-side</option>
           <option value="stack">Stacked</option>
         </select>
       </label>
     </div>
-    <label class="check"><input type="checkbox" checked on:change={(e) => setAccessibility({ showClubLogos: (e.target as HTMLInputElement).checked })} /> Show club logos</label>
-    <label class="check"><input type="checkbox" checked on:change={(e) => setAccessibility({ showFighterPhotos: (e.target as HTMLInputElement).checked })} /> Show fighter photos</label>
+    <label class="check"><input type="checkbox" checked={$accessibility.showClubLogos} on:change={(e) => setAccessibility({ showClubLogos: (e.target as HTMLInputElement).checked })} /> Show club logos</label>
+    <label class="check"><input type="checkbox" checked={$accessibility.showFighterPhotos} on:change={(e) => setAccessibility({ showFighterPhotos: (e.target as HTMLInputElement).checked })} /> Show fighter photos</label>
   </section>
 
-  <section class="card">
+  <section class="card card-media">
     <div class="eyebrow">Media &amp; branding</div>
     <h2>Uploads</h2>
     <p class="muted small" style="margin:6px 0 12px;">
@@ -285,15 +290,15 @@
     </div>
   </section>
 
-  <div class="action-row" style="margin-top:24px; justify-content:flex-end;">
+  <div class="action-row" style="justify-content:flex-end;">
     <button class="btn primary" on:click={save} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
     <button class="btn warn" on:click={() => resetAppToDefaults(true)}>Reset app &amp; data to defaults</button>
   </div>
 </div>
 
 <style>
-  :global(.settings-shell) { max-width: 520px; margin: 0 auto; }
-  :global(.settings-shell) .shell { padding-bottom: calc(92px + var(--safe-bottom)); }
+  :global(.settings-shell) { max-width: 100%; margin: 0; }
+  :global(.settings-shell) > .action-row { margin-top: 24px; }
   :global(.settings-shell) .eyebrow { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; }
   :global(.settings-shell) h2 { font-size: 1.15rem; margin: 4px 0 14px; letter-spacing: -0.01em; }
   :global(.settings-shell) .card { padding: 16px; gap: 0; }
@@ -322,12 +327,59 @@
     :global(.settings-shell) .field-row { gap: 8px; }
     :global(.settings-shell) .btn { min-height: 46px; width: 100%; justify-content: center; }
   }
-  @media (min-width: 701px) and (max-width: 1024px) {
-    :global(.settings-shell) { max-width: 720px; }
-    :global(.settings-shell) .shell { padding: 18px 22px calc(28px + var(--safe-bottom)) 22px; }
-    :global(.settings-shell) .field-row { grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* Tablet: two-up fields, a bit more breathing room. */
+  @media (min-width: 701px) {
+    :global(.settings-shell) { max-width: 920px; margin: 0 auto; }
+    :global(.settings-shell) .field-row { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     :global(.settings-shell) .card { padding: 20px; }
     :global(.settings-shell) .field input,
     :global(.settings-shell) .field select { padding: 12px 14px; font-size: 1rem; min-height: 44px; }
+  }
+
+  /* Desktop: stop pretending to be a phone. A 12-column dashboard uses the
+     horizontal room of the content area, with fields flowing inside cards. */
+  @media (min-width: 1025px) {
+    :global(.settings-shell) {
+      max-width: min(100%, 1560px);
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+      padding-top: 26px;
+    }
+    :global(.settings-shell) > .topbar,
+    :global(.settings-shell) > .action-row { grid-column: 1 / -1; }
+    :global(.settings-shell) > .card { margin: 0; padding: clamp(18px, 1.5vw, 26px); }
+    :global(.settings-shell) > .card + .card { margin-top: 0; }
+    :global(.settings-shell) .card-profile,
+    :global(.settings-shell) .card-stats,
+    :global(.settings-shell) .card-belt,
+    :global(.settings-shell) .card-prefs { grid-column: span 6; }
+    :global(.settings-shell) .card-a11y { grid-column: span 8; }
+    :global(.settings-shell) .card-media { grid-column: span 4; }
+    :global(.settings-shell) .field-row { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    :global(.settings-shell) .card-a11y .field-row { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+    :global(.settings-shell) h2 { font-size: clamp(1.2rem, 1.2vw, 1.45rem); }
+    :global(.settings-shell) .field input,
+    :global(.settings-shell) .field select { min-height: 46px; }
+    /* Keep the primary actions in reach on a long page. */
+    :global(.settings-shell) > .action-row {
+      position: sticky; bottom: 10px; z-index: 5; margin-top: 0;
+      padding: 12px 14px;
+      background: color-mix(in srgb, var(--brand-surface-2) 92%, transparent);
+      border: 1px solid var(--brand-border);
+      backdrop-filter: blur(8px);
+    }
+  }
+
+  /* Very wide venue/desktop screens: three cards per row. */
+  @media (min-width: 1500px) {
+    :global(.settings-shell) .card-profile,
+    :global(.settings-shell) .card-stats,
+    :global(.settings-shell) .card-belt { grid-column: span 4; }
+    :global(.settings-shell) .card-prefs { grid-column: span 5; }
+    :global(.settings-shell) .card-a11y { grid-column: span 4; }
+    :global(.settings-shell) .card-media { grid-column: span 3; }
   }
 </style>

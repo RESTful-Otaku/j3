@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { initials } from '../lib/format';
   import {
@@ -44,6 +44,35 @@
   }
   $: shortcuts = itemsForRole(navRole).filter((item) => ['/setup', '/data', '/audit'].includes(item.href));
   $: journey = itemsForRole(navRole).filter((item) => ['/public', '/display', '/brackets', '/control'].includes(item.href));
+
+  // A run-the-event command rail: the most useful next actions, derived from
+  // live state rather than a static checklist.
+  type NextAction = { icon: string; title: string; detail: string; href: string; urgent?: boolean };
+  $: nextActions = (() => {
+    const actions: NextAction[] = [];
+    const live = fights.filter((fight) => fight.state === 'live').length;
+    const pending = fights.filter((fight) => fight.state === 'pending').length;
+    const done = fights.filter((fight) => fight.state === 'complete' || fight.state === 'forfeit').length;
+    if (live > 0) {
+      actions.push({ icon: '🔴', title: `${live} contest${live === 1 ? '' : 's'} live`, detail: 'Mat control and the scoreboard are tracking them.', href: '/display', urgent: true });
+    }
+    if (pending > 0) {
+      actions.push({ icon: '⏭', title: `${pending} waiting`, detail: 'Call fighters and check official assignments before the next bout.', href: '/mat' });
+    }
+    if (fights.length > 0 && pools.length === 0) {
+      actions.push({ icon: '🧩', title: 'Build pools', detail: 'Entrants exist but no pools have been generated yet.', href: '/pools' });
+    }
+    if (done > 0) {
+      actions.push({ icon: '🏅', title: 'Review medals', detail: `${done} finished contest${done === 1 ? '' : 's'} can be reconciled into podiums.`, href: '/ceremony' });
+    }
+    if (roleRequests.length > 0) {
+      actions.push({ icon: '🔑', title: `${roleRequests.length} access request${roleRequests.length === 1 ? '' : 's'}`, detail: 'Approve or decline pending role changes.', href: '/admin' });
+    }
+    if (actions.length === 0) {
+      actions.push({ icon: '✅', title: 'Nothing waiting', detail: 'Open a display, or review the audit trail.', href: '/audit' });
+    }
+    return actions.slice(0, 4);
+  })();
 
   let signupForm: SignupRequest = {
     name: '',
@@ -120,8 +149,11 @@
     try { return await promise; } catch { return null; }
   }
 
+  let now = new Date();
+  let clock: ReturnType<typeof setInterval> | undefined;
   onMount(async () => {
     syncNavRole();
+    clock = setInterval(() => (now = new Date()), 1000);
     window.addEventListener('j3-session-changed', syncNavRole);
     try {
       const [demo, identitiesResponse, fs, eventInfo, beltInfo, clubInfo] = await Promise.all([
@@ -153,6 +185,9 @@
       error = e instanceof Error ? e.message : String(e);
     }
   });
+  // An async onMount cannot return a cleanup function; use onDestroy instead
+  // so each visit does not leave a listener holding the destroyed page alive.
+  onDestroy(() => { window.removeEventListener('j3-session-changed', syncNavRole); if (clock) clearInterval(clock); });
 
   async function switchActor(id: string) {
     if (id === actorId) return;
@@ -293,6 +328,16 @@
   {:else if !ready}
     <div class="placeholder">Loading demo data…</div>
   {:else}
+    <section class="next-actions" aria-label="Next best actions">
+      {#each nextActions as action (action.href + action.title)}
+        <a class="next-action" class:urgent={action.urgent} href={action.href}>
+          <span class="next-icon" aria-hidden="true">{action.icon}</span>
+          <span class="next-copy"><strong>{action.title}</strong><span class="muted small">{action.detail}</span></span>
+          <span class="next-go" aria-hidden="true">→</span>
+        </a>
+      {/each}
+    </section>
+
     <section class="hero">
       <div class="card accent">
         <div class="eyebrow">Ready to play</div>
@@ -466,7 +511,9 @@
             </div>
             <div style="text-align:center;">
               <div class="small muted">{selectedFight.mat} · {selectedFight.round}</div>
-              <div class="clock">{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+              <div class="small muted">Local time</div>
+              <div class="small muted">Local time</div>
+              <div class="clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
               <span class="badge {selectedFight.state === 'live' ? 'fighter' : 'spectator'}">{selectedFight.state}</span>
             </div>
             <div class="corner blue">

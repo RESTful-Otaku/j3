@@ -50,7 +50,8 @@ export function onLiveFrame(
 /** Refetch a dataset when one of the supplied server invalidation kinds changes. */
 export function onLiveChange(kinds: string[], callback: () => void): () => void {
   return onLiveFrame(
-    (frame) => frame.type === 'state.changed' && kinds.includes(String(frame.payload?.kind ?? '')),
+    (frame) => frame.type === 'state.changed' &&
+      (String(frame.payload?.kind ?? '') === '*' || kinds.includes(String(frame.payload?.kind ?? ''))),
     callback,
   );
 }

@@ -10,7 +10,9 @@ import (
 func TestSQLiteContract(t *testing.T) {
 	storagetest.RunContract(t, func(t *testing.T) storage.DB {
 		d, err := Open(":memory:")
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		t.Cleanup(func() { d.Close() })
 		return d
 	})

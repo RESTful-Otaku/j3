@@ -35,7 +35,7 @@
 .event-mark .crest {
   width: clamp(42px, 5vw, 86px); height: clamp(42px, 5vw, 86px);
   border-radius: 22%; display: grid; place-items: center;
-  background: var(--event-logo) center/cover no-repeat, linear-gradient(145deg, var(--brand-primary), var(--brand-accent));
+  background: var(--event-logo) center/contain no-repeat, linear-gradient(145deg, var(--brand-primary), var(--brand-accent));
   color: transparent; font-size: 0; box-shadow: 0 10px 30px rgba(0,0,0,.35);
 }
 
@@ -55,12 +55,17 @@
   box-shadow:inset 0 0 0 5px rgba(255,255,255,.12), 0 14px 36px rgba(0,0,0,.4); position:relative;
 }
 .fighter-hero.blue .portrait { background:linear-gradient(145deg,#3b82f6,#1e3a8a); }
-.fighter-hero .portrait img { width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.fighter-hero .portrait img { width:100%; height:100%; object-fit:cover; object-position:50% 25%; border-radius:inherit; }
 .fighter-hero .club-crest {
   position:absolute; right:6px; bottom:6px; width:clamp(28px,3vw,52px); height:clamp(28px,3vw,52px);
   border-radius:12px; display:grid; place-items:center; background:#fff; color:#0f172a;
   font-weight:800; font-size:clamp(.6rem,1vw,1rem); box-shadow:0 4px 14px rgba(0,0,0,.4);
+  overflow:hidden;
 }
+/* Club crests are logos: fit inside the badge instead of overflowing it. */
+.fighter-hero .club-crest img { width:100%; height:100%; object-fit:contain; padding:3px; }
+.official .face { overflow:hidden; }
+.official .face img { width:100%; height:100%; object-fit:cover; object-position:50% 25%; }
 .fighter-hero.blue .club-crest { right:auto; left:6px; }
 .fighter-hero .who { min-width:0; }
 .fighter-hero .who .name {

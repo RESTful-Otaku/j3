@@ -12,7 +12,7 @@ import (
 )
 
 type category struct {
-	id  string
+	id   string
 	name string
 }
 
@@ -30,14 +30,14 @@ type standing struct {
 
 type fightRow struct {
 	id, categoryID, label, disciplineID, redID, blueID, outcome string
-	pointsRed, pointsBlue                                        int
+	pointsRed, pointsBlue                                       int
 }
 
 type kataRow struct {
 	id, fighterID, name, kind, disciplineID, categoryID string
-	round                                              int
-	status                                             string
-	total                                              float64
+	round                                               int
+	status                                              string
+	total                                               float64
 }
 
 type slot struct {

@@ -73,11 +73,19 @@ func (s *Server) managedTarget(r *http.Request) (auth.Role, string, string, bool
 }
 
 func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAction(w, r, "participants", "delete") { return }
+	if !s.requireAction(w, r, "participants", "delete") {
+		return
+	}
 	_, _, _, ok := s.managedTarget(r)
-	if !ok { writeJSON(w, http.StatusForbidden, map[string]string{"error":"cannot manage this account"}); return }
+	if !ok {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "cannot manage this account"})
+		return
+	}
 	id := r.PathValue("id")
-	if _, err := s.Store.ExecContext(r.Context(), `DELETE FROM users WHERE id = ?`, id); err != nil { writeError(w, err); return }
+	if _, err := s.Store.ExecContext(r.Context(), `DELETE FROM users WHERE id = ?`, id); err != nil {
+		writeError(w, err)
+		return
+	}
 	s.audit(r, "account.delete", "user", id, `{"deleted":true}`)
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": true, "id": id})
 }
@@ -137,8 +145,14 @@ func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	token := newID("reset")
-	_, err := s.Store.ExecContext(r.Context(), `
+	token, err := newInviteToken() // 192-bit, not a guessable short id
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	_, _ = s.Store.ExecContext(r.Context(),
+		`UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0`, id)
+	_, err = s.Store.ExecContext(r.Context(), `
 		INSERT INTO password_resets (id, user_id, token, expires_at)
 		VALUES (?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 day'))`, token, id, token)
 	if err != nil {

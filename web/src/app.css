@@ -142,7 +142,10 @@ body {
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
 }
-a { color: var(--brand-primary); text-decoration: none; }
+/* Event primary can be a dark colour (e.g. #b91c1c) that fails contrast as
+   text on dark surfaces; mix it toward the theme ink. */
+:root { --brand-link: color-mix(in srgb, var(--brand-primary) 45%, var(--brand-ink)); }
+a { color: var(--brand-link); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; letter-spacing: -0.02em; }
 h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 900; text-transform:uppercase; letter-spacing:-.03em; }
@@ -187,7 +190,8 @@ button, input, select { font: inherit; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand-mark {
   width: 48px; height: 48px; border-radius: 0; display: grid; place-items: center;
-  background: var(--event-logo) center/cover no-repeat, var(--brand-primary-fill);
+  /* Logos must never be cropped: contain inside the mark. */
+  background: var(--event-logo) center/contain no-repeat, var(--brand-primary-fill);
   color: transparent; font-size: 0;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); flex: none;
 }
@@ -350,7 +354,8 @@ code {
 /* Responsive system: phone, portrait tablet, landscape tablet, desktop/LED. */
 @media (max-width: 700px) {
   .shell {
-    padding: calc(14px + var(--safe-top)) 16px calc(24px + var(--safe-bottom)) 16px;
+    /* .app-content already offsets the fixed bar and both safe areas. */
+    padding: 14px 16px 24px;
   }
   .topbar { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 20px; }
   .brand-mark { width: 44px; height: 44px; border-radius: 0; }
@@ -470,4 +475,79 @@ code {
     from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: none; }
   }
+}
+
+/* Home command rail: the next best actions derived from live state. */
+.next-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin:0 0 20px; }
+.next-action {
+  display:flex; align-items:center; gap:12px; padding:12px 14px; min-width:0;
+  background:var(--brand-surface-2); border:1px solid var(--brand-border);
+  border-left:4px solid var(--brand-primary); color:var(--brand-ink);
+  text-decoration:none; transition:transform .15s ease, border-color .15s ease;
+}
+.next-action.urgent { border-left-color:var(--loss); }
+.next-action:hover { border-color:var(--brand-primary); transform:translateY(-1px); }
+.next-icon { font-size:1.25rem; flex:none; }
+.next-copy { display:grid; gap:2px; min-width:0; }
+.next-copy strong { font-size:.9rem; }
+.next-go { margin-left:auto; color:var(--brand-muted); flex:none; }
+
+/* ── Accessibility modes ──────────────────────────────────────────────
+   Settings persist these as data-* attributes on <html>. They must also
+   change what is rendered, not just what is stored. */
+:root[data-font-scale='large'] { font-size: 112.5%; }
+:root[data-font-scale='x-large'] { font-size: 125%; }
+
+:root[data-contrast='high'] {
+  --brand-muted: var(--brand-ink);
+  --brand-border: color-mix(in srgb, var(--brand-ink) 65%, transparent);
+}
+:root[data-contrast='high'] .card,
+:root[data-contrast='high'] .stat,
+:root[data-contrast='high'] .btn,
+:root[data-contrast='high'] .tab { border-width: 2px; }
+
+/* Monochrome desaturates the palette and every photo while leaving layout,
+   fixed positioning and focus behaviour untouched. */
+:root[data-colour-mode='monochrome'] {
+  --brand-primary: #64748b;
+  --brand-accent: #94a3b8;
+  --win: #475569;
+  --loss: #1e293b;
+  --draw: #94a3b8;
+}
+:root[data-colour-mode='monochrome'] img,
+:root[data-colour-mode='monochrome'] .brand-mark,
+:root[data-colour-mode='monochrome'] .event-banner { filter: grayscale(1); }
+
+:root[data-dyslexic='on'] body {
+  font-family: 'Atkinson Hyperlegible', 'OpenDyslexic', 'Comic Sans MS', system-ui, sans-serif;
+  letter-spacing: .02em;
+  word-spacing: .08em;
+  line-height: 1.65;
+}
+
+:root[data-density='compact'] .card { padding: 14px; }
+:root[data-density='compact'] .grid { gap: 10px; }
+
+/* Broadcast overlay: transparent page so OBS composites it over the stream. */
+html[data-chromeless='on'],
+html[data-chromeless='on'] body { background: transparent !important; }
+
+/* Honour both the OS preference and the explicit app setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

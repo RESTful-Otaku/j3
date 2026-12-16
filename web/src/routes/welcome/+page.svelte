@@ -26,7 +26,7 @@
     </nav>
   </header>
 
-  <div class="brand-banner" aria-label="J3 banner"></div>
+  <div class="brand-banner" role="img" aria-label="J3 banner"></div>
   <section class="hero">
     <div class="hero-copy">
       <span class="pill">21 November 2026 · Skegness</span>

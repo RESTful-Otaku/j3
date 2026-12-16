@@ -137,7 +137,7 @@
       <div style="display:grid; gap:10px; margin-top:14px;">
         <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Message, e.g. 'Fighters to Mat 2'" bind:value={paMessage} />
         <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Fighter name (optional)" bind:value={paFighter} />
-        <input class="tab" type="number" min="2" max="30" style="color:var(--brand-ink);" bind:value={paSeconds} />
+        <input class="tab" type="number" aria-label="PA announcement duration in seconds" min="2" max="30" style="color:var(--brand-ink);" bind:value={paSeconds} />
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
         <button class="btn primary" on:click={announce}>📣 Announce</button>

@@ -38,7 +38,10 @@ func SeedEntrants(entrants []Entrant, separateClubs bool) []Entrant {
 }
 
 // WithByes pads a knockout field to a power of two using BYE markers so
-// seeded fighters receive fair first-round byes.
+// seeded fighters receive fair first-round byes. Entrants are placed in
+// standard bracket order (1 v N, then 4 v 5, 2 v 7, 3 v 6 for eight) instead
+// of being paired adjacently: the top two seeds must never meet in round one,
+// and the highest seeds get the byes.
 func WithByes(ids []string) []string {
 	if len(ids) == 0 {
 		return ids
@@ -47,11 +50,30 @@ func WithByes(ids []string) []string {
 	for size < len(ids) {
 		size *= 2
 	}
-	padded := append([]string(nil), ids...)
-	for len(padded) < size {
-		padded = append(padded, "BYE")
+	field := make([]string, size)
+	for slot, seed := range bracketOrder(size) {
+		if seed <= len(ids) {
+			field[slot] = ids[seed-1]
+		} else {
+			field[slot] = "BYE"
+		}
 	}
-	return padded
+	return field
+}
+
+// bracketOrder returns seed numbers in bracket slot order for a power-of-two
+// field, e.g. 8 -> [1 8 4 5 2 7 3 6]. Adjacent slots play each other.
+func bracketOrder(size int) []int {
+	order := []int{1}
+	for len(order) < size {
+		total := len(order)*2 + 1
+		next := make([]int, 0, len(order)*2)
+		for _, seed := range order {
+			next = append(next, seed, total-seed)
+		}
+		order = next
+	}
+	return order
 }
 
 // TieBreakStats are the comparable criteria used by an ordered tie-break chain.

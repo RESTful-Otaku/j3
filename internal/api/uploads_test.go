@@ -34,6 +34,7 @@ func uploadRequest(t *testing.T, srv *api.Server, token, kind string, data []byt
 }
 
 func TestUploadColoursAndRoleLimits(t *testing.T) {
+	t.Setenv("J3_UPLOAD_DIR", t.TempDir())
 	srv := seededAuthServer(t)
 	img := image.NewRGBA(image.Rect(0, 0, 40, 40))
 	for y := 0; y < 40; y++ {
@@ -66,5 +67,23 @@ func TestUploadColoursAndRoleLimits(t *testing.T) {
 	}
 	if result.URL == "" || len(result.Colour) != 7 || len(result.Highlight) != 7 {
 		t.Fatalf("unexpected upload result: %+v", result)
+	}
+
+	// The stored media must be readable by a plain <img src>, which cannot send
+	// a bearer token, and directories must never be listable.
+	media := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(media, httptest.NewRequest(http.MethodGet, result.URL, nil))
+	if media.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d, want 200", result.URL, media.Code)
+	}
+	if ct := media.Header().Get("Content-Type"); ct != "image/png" {
+		t.Fatalf("media content-type = %q, want image/png", ct)
+	}
+	for _, path := range []string{"/uploads/", "/uploads/logo/"} {
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("GET %s = %d, want 404 (no directory listing)", path, rec.Code)
+		}
 	}
 }

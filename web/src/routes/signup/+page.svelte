@@ -36,6 +36,7 @@
     catch (error) { notifyError(error instanceof Error ? error.message : 'Could not check eligibility'); }
   }
   async function submit() {
+    if (saving || submitted) return;
     saving = true;
     try {
       await api.signup(form);
@@ -71,6 +72,7 @@
     </div>
   {/if}
 
+  {#if !submitted}
   <form class="signup-form" on:submit|preventDefault={submit}>
     <section class="card">
       <h2>Your details</h2>
@@ -133,6 +135,7 @@
       </section>
     {/if}
   </form>
+  {/if}
 </div>
 
 <style>

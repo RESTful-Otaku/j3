@@ -113,7 +113,7 @@
   .muted { color:var(--brand-muted); }
   .error { padding:14px; border-radius:12px; background:rgba(255,85,51,.14); border:1px solid var(--loss); margin-bottom:18px; }
   .pagination { display:flex; justify-content:space-between; gap:12px; margin-top:42px; padding-top:18px; border-top:1px solid var(--brand-border); }
-  .pagination a { color:var(--brand-primary); text-decoration:none; font-size:.85rem; font-weight:800; }
+  .pagination a { color:var(--brand-link); text-decoration:none; font-size:.85rem; font-weight:800; }
   .pagination .next { margin-left:auto; }
   .toc { position:sticky; top:78px; display:grid; gap:6px; padding-left:16px; border-left:1px solid var(--brand-border); max-height:calc(100vh - 110px); overflow:auto; }
   .toc a { color:var(--brand-muted); text-decoration:none; font-size:.78rem; line-height:1.4; }
@@ -128,7 +128,7 @@
   :global(.prose p), :global(.prose li) { color:var(--brand-muted); line-height:1.7; font-size:.92rem; }
   :global(.prose p) { margin:0 0 14px; }
   :global(.prose ul), :global(.prose ol) { margin:0 0 16px; padding-left:22px; display:grid; gap:6px; }
-  :global(.prose a) { color:var(--brand-primary); }
+  :global(.prose a) { color:var(--brand-link); text-decoration:underline; text-underline-offset:2px; }
   :global(.prose code) { padding:2px 6px; border-radius:6px; background:var(--brand-surface-3); color:var(--brand-ink); font-family:ui-monospace,monospace; font-size:.82em; }
   :global(.prose pre) { overflow:auto; padding:14px; margin:0 0 18px; border-radius:12px; background:var(--brand-surface-3); border:1px solid var(--brand-border); }
   :global(.prose pre code) { padding:0; background:none; color:var(--brand-ink); font-size:.8rem; line-height:1.55; }

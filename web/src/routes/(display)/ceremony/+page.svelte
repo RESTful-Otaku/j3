@@ -49,15 +49,27 @@
   $: activeKind = podium[step];
   function call() { broadcastPA('Medal ceremony at the podium — competitors please report', '', 8); }
   function next() {
-    const kind = podium[step];
-    const winners = grouped.find((group) => group.kind === kind)?.winners ?? [];
+    // Advance first, then announce what is now on screen (the old code
+    // announced the previous group and division).
     if (step < podium.length - 1) {
       step += 1;
     } else {
       step = 0;
       divisionIndex = (divisionIndex + 1) % Math.max(1, divisions.length);
     }
-    broadcastPA(`${activeDivision?.label ?? 'Event'} · ${kind.toUpperCase()} medalists to the podium: ${winners.map((m) => m.name).join(', ') || 'to be announced'}`, '', 10);
+    const kind = podium[step];
+    const division = divisions[divisionIndex] ?? null;
+    const medalsForDivision = division
+      ? displayMedals.filter((medal) => `${medal.category}|${medal.discipline}` === division.key)
+      : displayMedals;
+    const seen = new Set<string>();
+    const winners: Medal[] = [];
+    for (const medal of medalsForDivision) {
+      if (medal.kind !== kind || seen.has(medal.fighterId)) continue;
+      seen.add(medal.fighterId);
+      winners.push(medal);
+    }
+    broadcastPA(`${division?.label ?? 'Event'} · ${kind.toUpperCase()} medalists to the podium: ${winners.map((m) => m.name).join(', ') || 'to be announced'}`, '', 10);
   }
   function previous() { step = (step - 1 + podium.length) % podium.length; }
 </script>

@@ -23,11 +23,18 @@
   async function loadState(id: string) {
     try { state = await api.fightState(id); } catch { state = null; }
   }
+  // Default to something worth watching: a live contest, then the next up.
+  function pickFight(list: DemoFight[]): string {
+    const onMat = list.filter((fight) => fight.mat === selectedMat);
+    return (onMat.find((fight) => fight.state === 'live')
+      ?? onMat.find((fight) => fight.state === 'pending')
+      ?? onMat[0] ?? list[0])?.id ?? '';
+  }
   onMount(() => {
     const stopEvent = livePoll(api.event, 10000, (data) => (event = data));
     const stopFights = livePoll(api.fights, 3000, (data) => {
       fights = data.fights;
-      if (!selected) selected = (data.fights.find((f) => f.mat === selectedMat) ?? data.fights[0])?.id ?? '';
+      if (!selected) selected = pickFight(data.fights);
     });
     const stopStream = api.eventStream((message) => {
       if (message.payload && message.payload.fightId === selected) state = message.payload;
@@ -35,7 +42,7 @@
     const stopLive = onLiveChange(['fights', 'officials'], () => {
       void api.fights().then((data) => {
         fights = data.fights;
-        if (!selected) selected = (data.fights.find((f) => f.mat === selectedMat) ?? data.fights[0])?.id ?? '';
+        if (!selected) selected = pickFight(data.fights);
       }).catch(() => {});
     });
     return () => { stopEvent(); stopFights(); stopStream(); stopLive(); };
@@ -62,7 +69,9 @@
   }
   async function penalty(corner: 'red' | 'blue') {
     if (!selected) return;
-    await act(() => api.fightEvent(selected, { corner, kind: 'penalty', card: 'yellow' }), 'Penalty recorded');
+    // Same penalty value as the official console: the server stores what the
+    // client sends for penalties, so omitting points recorded 0 here vs -1 there.
+    await act(() => api.fightEvent(selected, { corner, kind: 'penalty', card: 'yellow', points: -1 }), 'Penalty recorded');
   }
   async function hold(corner: 'red' | 'blue') {
     if (!selected) return;

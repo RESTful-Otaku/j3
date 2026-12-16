@@ -42,7 +42,15 @@ func (s *Server) query(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, "unknown or private table")
 		return
 	}
-	if table == "fighters" || table == "entrants" || table == "users" || table == "audit_log" {
+	// The generic query API must not be a side door around the RBAC of the
+	// dedicated endpoints: account lists and the audit trail require the same
+	// settings:view that /demo/admin/users and /demo/audit require.
+	switch table {
+	case "users", "audit_log":
+		if !s.requireAction(w, r, "settings", "view") {
+			return
+		}
+	case "fighters", "entrants":
 		if !s.requireAction(w, r, "participants", "view") {
 			return
 		}

@@ -98,18 +98,19 @@
   h2 { font-size:1.35rem; margin-bottom:14px; }
   .task-grid, .card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
   .task { display:grid; gap:6px; padding:16px; border-radius:14px; background:var(--brand-surface-3); border:1px solid var(--brand-border); color:var(--brand-ink); text-decoration:none; }
-  .task:hover, .doc-card:hover { border-color:var(--brand-primary); transform:translateY(-2px); }
+  .task:hover, .doc-card:hover { border-color:var(--brand-link); transform:translateY(-2px); }
   .task-icon, .card-icon { font-size:1.5rem; }
   .task small, .doc-card p { color:var(--brand-muted); font-size:.8rem; line-height:1.5; }
   .doc-card { display:block; padding:18px; border-radius:16px; border:1px solid var(--brand-border); background:var(--brand-surface-2); color:var(--brand-ink); text-decoration:none; transition:transform .15s ease,border-color .15s ease; }
   .doc-card h3 { margin:8px 0 6px; font-size:1.05rem; }
   .card-group { margin-top:10px; font-size:.65rem; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:var(--brand-accent); }
-  .card-link { display:inline-block; margin-top:12px; color:var(--brand-primary); font-weight:800; font-size:.78rem; }
+  .card-link { display:inline-block; margin-top:12px; color:var(--brand-link); font-weight:800; font-size:.78rem; }
   .quickstart { display:grid; grid-template-columns:minmax(0,2fr) minmax(220px,1fr); gap:24px; padding:22px; border-radius:18px; background:var(--brand-surface-2); border:1px solid var(--brand-border); }
   .quickstart p { color:var(--brand-muted); line-height:1.6; }
   .quickstart pre { display:inline-block; padding:9px 14px; border-radius:9px; background:var(--brand-surface-3); color:var(--brand-ink); }
   .small { font-size:.82rem; }
   .quick-links { display:grid; align-content:start; gap:8px; }
+  p a { text-decoration: underline; text-underline-offset: 2px; }
   .quick-links a { padding:10px 12px; border-radius:10px; background:var(--brand-surface-3); color:var(--brand-ink); text-decoration:none; font-size:.82rem; }
   .loading { color:var(--brand-muted); }
   @media (max-width:760px) { .quickstart { grid-template-columns:1fr; } }

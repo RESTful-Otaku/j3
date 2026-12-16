@@ -77,8 +77,11 @@ export function insertionIndex(pointer: { x: number; y: number }, rects: RectLik
   return best + (after ? 1 : 0);
 }
 
+// One backing map for the whole session: a fresh Map per call meant saved
+// views vanished immediately even when localStorage was unavailable.
+const memoryData = new Map<string, string>();
 function memoryStorage(): Storage | null {
-  const data = new Map<string, string>();
+  const data = memoryData;
   return {
     get length() { return data.size; },
     clear: () => data.clear(),

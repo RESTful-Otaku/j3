@@ -42,9 +42,11 @@ func (s *Server) fanoutNotifications(eventID, kind, title, body, channels, audie
 			if webhook != "" {
 				payload := map[string]any{"recipient": recipient, "channel": channel, "kind": kind, "title": title, "body": body, "audience": audience, "eventId": eventID}
 				if err := postWebhook(webhook, payload); err != nil {
-					status = "failed"; errMsg = err.Error()
+					status = "failed"
+					errMsg = err.Error()
 				} else {
-					status = "webhook-sent"; delivered = appendOnce(delivered, channel+":"+recipient)
+					status = "webhook-sent"
+					delivered = appendOnce(delivered, channel+":"+recipient)
 				}
 			} else {
 				delivered = appendOnce(delivered, channel)
@@ -95,7 +97,10 @@ func (s *Server) recipientsForAudience(audience string) []string {
 	// role-filtered
 	ph := make([]string, 0, len(roleFilter))
 	args := []any{}
-	for _, r := range roleFilter { ph = append(ph, "?"); args = append(args, r) }
+	for _, r := range roleFilter {
+		ph = append(ph, "?")
+		args = append(args, r)
+	}
 	q := query + ` AND role IN (` + strings.Join(ph, ",") + `)`
 	if rs, err := s.Store.Query(q, args...); err == nil {
 		defer rs.Close()
@@ -110,23 +115,44 @@ func (s *Server) recipientsForAudience(audience string) []string {
 }
 
 func appendOnce(list []string, value string) []string {
-	for _, v := range list { if v == value { return list } }
+	for _, v := range list {
+		if v == value {
+			return list
+		}
+	}
 	return append(list, value)
 }
 
 func postWebhook(url string, payload map[string]any) error {
 	data, _ := json.Marshal(payload)
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(data))
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Do(req)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	defer resp.Body.Close()
-	if resp.StatusCode >= 300 { return &webhookError{status: resp.StatusCode} }
+	if resp.StatusCode >= 300 {
+		return &webhookError{status: resp.StatusCode}
+	}
 	return nil
 }
 
 type webhookError struct{ status int }
+
 func (e *webhookError) Error() string { return "webhook status " + itoa(e.status) }
-func itoa(n int) string { if n == 0 { return "0" }; var b []byte; for n > 0 { b = append([]byte{byte('0' + n%10)}, b...); n /= 10 }; return string(b) }
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var b []byte
+	for n > 0 {
+		b = append([]byte{byte('0' + n%10)}, b...)
+		n /= 10
+	}
+	return string(b)
+}

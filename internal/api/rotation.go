@@ -17,6 +17,11 @@ func (s *Server) buildRotation(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, err.Error())
 		return
 	}
+	// Rotation is O(n²) pairs: an unbounded list is a memory DoS.
+	if len(body.Fighters) > 200 {
+		writeBadRequest(w, "at most 200 fighters can be rotated at once")
+		return
+	}
 	if len(body.Fighters) < 2 {
 		writeBadRequest(w, "at least two fighters are required")
 		return

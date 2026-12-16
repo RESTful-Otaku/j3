@@ -25,7 +25,7 @@ describe('documentation markdown', () => {
     expect(html).toContain('<strong>demo</strong>');
     expect(html).toContain('<code>bun run demo</code>');
     expect(html).toContain('<ul><li>First step</li><li>Second step</li></ul>');
-    expect(html).toContain('<pre><code class="language-bash">bun run smoke</code></pre>');
+    expect(html).toContain('<pre tabindex="0"><code class="language-bash">bun run smoke</code></pre>');
     expect(html).toContain('<th>Role</th>');
     expect(html).toContain('<blockquote>');
     expect(html).toContain('href="/docs/api"');

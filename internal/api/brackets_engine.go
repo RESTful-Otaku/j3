@@ -196,7 +196,7 @@ func (s *Server) buildBracket(w http.ResponseWriter, r *http.Request) {
 	s.audit(r, "bracket.build", "event", req.EventID,
 		fmt.Sprintf(`{"format":%q,"stages":%d}`, format, len(specs)))
 	s.broadcastState("brackets")
-	_, _ = s.recomputeAwards(r.Context(), s.defaultEventID(r))
+	_, _ = s.recomputeAwards(r.Context(), req.EventID)
 	stages, err := s.listBrackets(r, req.EventID, req.CategoryID)
 	if err != nil {
 		writeError(w, err)
@@ -293,14 +293,20 @@ func (s *Server) promoteSlot(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, err.Error())
 		return
 	}
-	var stageID, fighterID, source, eventID string
+	var stageID, fighterID, source, eventID, currentState string
 	var position int
 	if err := s.Store.QueryRowContext(r.Context(),
-		`SELECT bs.stage_id, bs.position, COALESCE(bs.fighter_id,''), bs.source_slot, st.event_id
+		`SELECT bs.stage_id, bs.position, COALESCE(bs.fighter_id,''), bs.source_slot, st.event_id, COALESCE(bs.state,'')
 		 FROM bracket_slots bs JOIN bracket_stages st ON st.id = bs.stage_id
 		 WHERE bs.id = ?`, slotID).
-		Scan(&stageID, &position, &fighterID, &source, &eventID); err != nil {
+		Scan(&stageID, &position, &fighterID, &source, &eventID, &currentState); err != nil {
 		writeError(w, err)
+		return
+	}
+	// A promoted slot is final: re-promoting used to copy the same winner into
+	// the next free slot again, duplicating fighters in the bracket.
+	if currentState == "advanced" || currentState == "eliminated" {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "this slot already has a result"})
 		return
 	}
 	state, icon := "eliminated", "LP"
@@ -334,7 +340,9 @@ func (s *Server) promoteSlot(w http.ResponseWriter, r *http.Request) {
 			JOIN bracket_stages cur ON cur.id = ?
 			WHERE st.event_id = cur.event_id
 			  AND st.sort_order = cur.sort_order + 1
+			  AND st.kind = 'knockout'
 			  AND bs.fighter_id IS NULL
+			  AND COALESCE(bs.source_slot, '') = ''
 			ORDER BY bs.position LIMIT 1`, stageID).Scan(&nextSlot)
 		if err == nil {
 			if _, err := tx.ExecContext(r.Context(), `
@@ -352,7 +360,7 @@ func (s *Server) promoteSlot(w http.ResponseWriter, r *http.Request) {
 	s.audit(r, "bracket.promote", "slot", slotID, fmt.Sprintf(`{"result":%q}`, icon))
 	s.broadcastState("brackets")
 	s.broadcastState("standings")
-	_, _ = s.recomputeAwards(r.Context(), s.defaultEventID(r))
+	_, _ = s.recomputeAwards(r.Context(), eventID)
 	stages, err := s.listBrackets(r, eventID, "")
 	if err != nil {
 		writeError(w, err)

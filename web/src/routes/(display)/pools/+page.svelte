@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { initials } from '../../../lib/format';
+  import { initials, winnerCorner } from '../../../lib/format';
   import { phoneLimit } from '../../../lib/responsive';
   import { api, livePoll, type PoolView, type DemoFight } from '../../../lib/api';
   import { notifySuccess, notifyError } from '../../../lib/toast';
@@ -37,7 +37,8 @@
   }
   function resultCode(fight: DemoFight) {
     if (fight.outcome === 'draw') return 'DP';
-    return fight.outcome === 'win_red' ? `W ${fight.red.name}` : `W ${fight.blue.name}`;
+    const winner = winnerCorner(fight.outcome);
+    return winner === 'red' ? `W ${fight.red.name}` : winner === 'blue' ? `W ${fight.blue.name}` : 'Draw';
   }
 
   $: live = fights.filter((f) => f.state === 'live');

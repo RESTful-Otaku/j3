@@ -23,11 +23,17 @@
     }
   }
 
-  onMount(() => accessibility.subscribe((a) => { if (expandable && !a.cardExpandedDefault) expanded = false; else if (expandable && a.cardExpandedDefault) expanded = true; }));
+  onMount(() => {
+    // Return the unsubscribe: a raw Subscription would leak for every card.
+    const unsubscribe = accessibility.subscribe((a) => {
+      if (expandable) expanded = a.cardExpandedDefault;
+    });
+    return unsubscribe;
+  });
   $: shouldShow = !expandable || expanded;
 </script>
 
-<div class="card" class:collapsed={expandable && !expanded} aria-expanded={expanded ? 'true' : 'false'} class:open={expanded}>
+<div class="card" class:collapsed={expandable && !expanded} class:open={expanded}>
   {#if expandable}
     <div class="card-head" tabindex="0" on:click|stopImmediatePropagation={toggle} on:keydown={onKey} role="button" aria-expanded={expanded ? 'true' : 'false'} aria-label={title}>
       {#if eyebrow}<span class="card-eyebrow">{eyebrow}</span>{/if}

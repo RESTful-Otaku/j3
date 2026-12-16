@@ -9,7 +9,9 @@ type officialAssignment struct {
 
 // assignOfficial assigns a referee, judge or scorekeeper to a contest.
 func (s *Server) assignOfficial(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAction(w, r, "fights", "edit") {
+	// Assignment is an organiser control: an official must not be able to
+	// assign themselves to a contest and thereby unlock scoring it.
+	if !s.requireOrgRole(w, r) {
 		return
 	}
 	fightID := r.PathValue("id")
@@ -21,6 +23,23 @@ func (s *Server) assignOfficial(w http.ResponseWriter, r *http.Request) {
 	allowed := map[string]bool{"referee": true, "judge": true, "scorekeeper": true}
 	if !allowed[body.Role] || body.UserID == "" {
 		writeBadRequest(w, "userId and a valid role are required")
+		return
+	}
+	var fightExists string
+	if err := s.Store.QueryRowContext(r.Context(),
+		`SELECT id FROM fights WHERE id = ?`, fightID).Scan(&fightExists); err != nil {
+		writeError(w, err)
+		return
+	}
+	var targetRole string
+	if err := s.Store.QueryRowContext(r.Context(),
+		`SELECT role FROM users WHERE id = ? AND status = 'active'`, body.UserID).Scan(&targetRole); err != nil {
+		writeError(w, err)
+		return
+	}
+	staffRoles := map[string]bool{"official": true, "tournament_runner": true, "admin": true}
+	if !staffRoles[targetRole] {
+		writeBadRequest(w, "only officials and runners can be assigned to a contest")
 		return
 	}
 	if _, err := s.Store.ExecContext(r.Context(), `

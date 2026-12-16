@@ -4,9 +4,11 @@
 </script>
 
 <span class="help-tip">
-  <button aria-label="Help" on:mouseenter={() => (open = true)} on:mouseleave={() => (open = false)}
-    on:focus={() => (open = true)} on:blur={() => (open = false)} on:click={() => (open = !open)}>?</button>
-  {#if open}<span class="tip" role="tooltip">{text}</span>{/if}
+  <!-- A click follows focus (which already opens the tip), so it must not
+       toggle it closed; touch users open on tap and close by tapping away. -->
+  <button aria-label="Help" aria-describedby="help-tip-text" on:mouseenter={() => (open = true)} on:mouseleave={() => (open = false)}
+    on:focus={() => (open = true)} on:blur={() => (open = false)} on:click={() => (open = true)}>?</button>
+  {#if open}<span id="help-tip-text" class="tip" role="tooltip">{text}</span>{/if}
 </span>
 
 <style>

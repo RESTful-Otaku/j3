@@ -29,6 +29,7 @@ export type EventBrand = {
 };
 
 let loaded = false;
+let loading: Promise<void> | null = null;
 let brand: EventBrand | null = null;
 
 function object(value: unknown): JsonObject {
@@ -154,15 +155,24 @@ export function applyEventBrand(): void {
 /** Fetch once from the venue API or the bundled offline snapshot. */
 export async function loadEventBrand(): Promise<void> {
   if (loaded) return;
-  loaded = true;
-  try {
-    brand = readBrand(await api.event());
-    eventTitle.set(brand.title);
-    cornerConfig.set(brand.corners);
-    applyEventBrand();
-  } catch {
-    /* keep the J3 Tournament placeholder and default palette */
-  }
+  // Deduplicate concurrent callers, but do NOT mark loaded until the fetch
+  // succeeds: the venue server is often still booting on first paint, and a
+  // failure must be retried rather than freezing the default branding.
+  if (loading) return loading;
+  loading = (async () => {
+    try {
+      brand = readBrand(await api.event());
+      eventTitle.set(brand.title);
+      cornerConfig.set(brand.corners);
+      applyEventBrand();
+      loaded = true;
+    } catch {
+      /* keep the J3 Tournament placeholder and default palette */
+    } finally {
+      loading = null;
+    }
+  })();
+  return loading;
 }
 
 /** Used after the setup wizard saves a new event identity. */

@@ -6,9 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#0b0d10",
-  "theme_color": "#b91c1c",
+  "theme_color": "#0b1220",
   "icons": [
-    { "src": "/brand/logo.png", "sizes": "337x325", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/logo.png", "sizes": "any", "type": "image/png", "purpose": "maskable" }
+    { "src": "/brand/logo.png", "sizes": "337x325", "type": "image/png", "purpose": "any" }
   ]
 }

@@ -41,8 +41,14 @@
   }
   async function checkIn(entrant: Entrant, event: Event) {
     const input = event.target as HTMLInputElement;
+    const weightKg = Number(input.value);
+    if (!input.value.trim() || !Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 500) {
+      notifyError('Enter a weigh-in weight in kg (1-500)');
+      input.focus();
+      return;
+    }
     try {
-      const result = await api.checkIn(entrant.id, Number(input.value));
+      const result = await api.checkIn(entrant.id, weightKg);
       message = result.outOfClass
         ? `⚠ ${fighterName(entrant.fighter_id)} is out of class at ${result.weightKg} kg`
         : `✅ ${fighterName(entrant.fighter_id)} checked in at ${result.weightKg} kg`;

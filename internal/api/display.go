@@ -111,27 +111,37 @@ func (s *Server) displayOfficials(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) standings(w http.ResponseWriter, r *http.Request) {
 	eventID := s.eventIDFromRequest(r)
+	// Aggregate a fighter's results before joining anything else: joining the
+	// raw fight union to multiple entrant rows multiplied every win.
 	rows, err := s.Store.QueryContext(r.Context(), `
 		SELECT f.id, f.display_name, COALESCE(c.name, 'Open'),
 		       COALESCE(b.label, ''), COALESCE(cl.name, 'Independent'),
 		       COALESCE(cl.primary_colour, '#64748b'), COALESCE(cl.logo_path, ''), COALESCE(f.avatar_path, ''),
-		       COALESCE(SUM(CASE WHEN (ft.side = 'red' AND ft.outcome = 'win_red')
-		                  OR (ft.side = 'blue' AND ft.outcome = 'win_blue') THEN 1 ELSE 0 END), 0),
-		       COALESCE(SUM(CASE WHEN (ft.side = 'red' AND ft.outcome = 'win_blue')
-		                  OR (ft.side = 'blue' AND ft.outcome = 'win_red') THEN 1 ELSE 0 END), 0),
-		       COALESCE(SUM(CASE WHEN ft.outcome = 'draw' THEN 1 ELSE 0 END), 0)
+		       COALESCE(agg.wins, 0), COALESCE(agg.losses, 0), COALESCE(agg.draws, 0)
 		FROM fighters f
+		JOIN (SELECT DISTINCT fighter_id FROM entrants WHERE event_id = ?) ev ON ev.fighter_id = f.id
 		LEFT JOIN (
-		  SELECT red_fighter_id AS fighter_id, 'red' AS side, outcome FROM fights WHERE event_id = ?
-		  UNION ALL
-		  SELECT blue_fighter_id AS fighter_id, 'blue' AS side, outcome FROM fights WHERE event_id = ?
-		) ft ON ft.fighter_id = f.id
+		  SELECT fighter_id,
+		         SUM(CASE WHEN (side = 'red' AND outcome IN ('win_red', 'dq_blue'))
+		                   OR (side = 'blue' AND outcome IN ('win_blue', 'dq_red')) THEN 1 ELSE 0 END) AS wins,
+		         SUM(CASE WHEN (side = 'red' AND outcome IN ('win_blue', 'dq_red'))
+		                   OR (side = 'blue' AND outcome IN ('win_red', 'dq_blue')) THEN 1 ELSE 0 END) AS losses,
+		         SUM(CASE WHEN outcome = 'draw' THEN 1 ELSE 0 END) AS draws
+		  FROM (
+		    SELECT red_fighter_id AS fighter_id, 'red' AS side, outcome
+		    FROM fights WHERE event_id = ? AND red_fighter_id <> ''
+		    UNION ALL
+		    SELECT blue_fighter_id, 'blue', outcome
+		    FROM fights WHERE event_id = ? AND blue_fighter_id <> ''
+		  ) GROUP BY fighter_id
+		) agg ON agg.fighter_id = f.id
 		LEFT JOIN clubs cl ON cl.id = f.club_id
 		LEFT JOIN belt_ranks b ON b.id = f.belt_rank_id
 		LEFT JOIN entrants e ON e.fighter_id = f.id AND e.event_id = ?
 		LEFT JOIN categories c ON c.id = e.category_id
 		GROUP BY f.id, c.name, b.label, cl.name
-		ORDER BY 8 DESC, 10 DESC, f.display_name`, eventID, eventID, eventID)
+		ORDER BY COALESCE(agg.wins, 0) DESC, COALESCE(agg.draws, 0) DESC, f.display_name`,
+		eventID, eventID, eventID, eventID)
 	if err != nil {
 		writeError(w, err)
 		return

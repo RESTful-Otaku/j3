@@ -17,6 +17,20 @@ test.describe('Mobile navigation & layouts', () => {
     await expect(drawer).toHaveCount(0);
   });
 
+  test('public board phone sections are visible and switch', async ({ page }) => {
+    await page.goto('/public');
+    // Regression: `class:active` was written inside a quoted class string, so
+    // every .phone-section stayed display:none on phones.
+    const active = page.locator('.phone-section.active');
+    await expect(active).toHaveCount(1);
+    await expect(active).toBeVisible();
+    const tabs = page.locator('.phone-sections .tab');
+    await expect(tabs).toHaveCount(4);
+    await tabs.nth(1).click();
+    await expect(page.locator('.phone-section.active')).toHaveCount(1);
+    await expect(page.locator('.phone-section.active')).toBeVisible();
+  });
+
   test('phone views fit the viewport without sideways scrolling', async ({ page }) => {
     for (const route of ['/', '/login', '/signup', '/public', '/brackets', '/tables', '/pools', '/ceremony', '/event', '/details', '/notifications', '/settings', '/guides', '/docs', '/view']) {
       await page.goto(route);

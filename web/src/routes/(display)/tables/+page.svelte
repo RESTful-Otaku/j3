@@ -76,11 +76,11 @@
 
   <div class="card" style="margin-bottom:18px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
     <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Search fighter or club…" bind:value={query} />
-    <select class="tab" style="color:var(--brand-ink);" bind:value={category}>
+    <select class="tab" aria-label="Filter by category" style="color:var(--brand-ink);" bind:value={category}>
       <option value="">All categories</option>
       {#each categories as cat}<option value={cat}>{cat}</option>{/each}
     </select>
-    <select class="tab" style="color:var(--brand-ink);" bind:value={group}>
+    <select class="tab" aria-label="Group by" style="color:var(--brand-ink);" bind:value={group}>
       <option value="">All grades / groups</option>
       {#each groups as grade}<option value={grade}>{grade}</option>{/each}
     </select>
@@ -163,7 +163,7 @@
           {#each filtered as row, i (row.fighterId)}
             <tr style="border-top:1px solid var(--brand-border);">
               <td style="padding:8px;">{i + 1}</td>
-              <td><FighterPortrait src={row.avatarPath} label={row.name} size="30px" fallback={initials(row.name)} clubColour={row.clubColour} /> <strong>{row.name}</strong> <span class="move-arrow" title="Last movement" aria-label="movement">{i===0 ? '▲' : ''}</span></td>
+              <td><FighterPortrait src={row.avatarPath} label={row.name} size="30px" fallback={initials(row.name)} clubColour={row.clubColour} /> <strong>{row.name}</strong> </td>
               <td>{row.category}</td><td>{row.belt || '—'}</td>
               <td><span style="color:{row.clubColour};">●</span> {row.club}</td>
               <td style="color:var(--win);">{row.wins}</td><td style="color:var(--draw);">{row.draws}</td>

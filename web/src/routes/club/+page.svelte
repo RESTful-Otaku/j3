@@ -14,6 +14,9 @@
   let lastInvite: InviteLink | null = null;
   let inviting = false;
   let memberPage = 1; let memberPageSize = 10;
+  $: if (memberPage > 1 && memberPage > Math.max(1, Math.ceil(members.length / memberPageSize))) {
+    memberPage = Math.max(1, Math.ceil(members.length / memberPageSize));
+  }
 
   async function copyInvite() {
     if (!lastInvite) return;

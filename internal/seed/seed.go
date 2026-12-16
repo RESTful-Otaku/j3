@@ -1,12 +1,15 @@
 // Package seed generates a realistic demo tournament for local QA.
 //
-// Scale (see AGENTS.md D-014): 2 runners, 8 officials, 4 club leaders,
-// 48 fighters across 4 clubs, plus a spectator — roughly 60 accounts.
+// Scale (see AGENTS.md D-014): the default medium profile is roughly 60
+// accounts (2 runners, 8 officials, 4 club leaders, 48 fighters across 4
+// clubs, plus a spectator). Small and large profiles model a local club night
+// and an international open respectively.
 package seed
 
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -15,12 +18,61 @@ import (
 
 const tenantID = "demo-tenant"
 
+// Scale selects how large the generic demo tournament is. Local, regional
+// and international are accepted aliases so demos can be described in plain
+// language.
+type Scale string
+
+const (
+	ScaleSmall  Scale = "small"  // local club event
+	ScaleMedium Scale = "medium" // regional open (default)
+	ScaleLarge  Scale = "large"  // international open
+)
+
+type scaleProfile struct {
+	Clubs     int
+	Fighters  int
+	Officials int
+	Mats      int
+	MaxFights int
+}
+
+// ParseScale accepts a scale or one of its plain-language aliases.
+func ParseScale(raw string) (Scale, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "medium", "regional", "m":
+		return ScaleMedium, nil
+	case "small", "local", "s":
+		return ScaleSmall, nil
+	case "large", "international", "l":
+		return ScaleLarge, nil
+	}
+	return "", fmt.Errorf("unknown tournament scale %q (use small|local, medium|regional or large|international)", raw)
+}
+
+// profileFor maps a scale to concrete seed sizes. Medium is the historical
+// demo size, so existing demos and screenshots keep working.
+func profileFor(scale Scale) scaleProfile {
+	switch scale {
+	case ScaleSmall:
+		return scaleProfile{Clubs: 2, Fighters: 12, Officials: 4, Mats: 2, MaxFights: 8}
+	case ScaleLarge:
+		return scaleProfile{Clubs: 8, Fighters: 160, Officials: 16, Mats: 8, MaxFights: 120}
+	default:
+		return scaleProfile{Clubs: 4, Fighters: 48, Officials: 8, Mats: 4, MaxFights: 30}
+	}
+}
+
 var (
 	clubs = []struct{ id, name, colour string }{
 		{"club-riverside", "Riverside Jiu Jitsu", "#2563eb"},
 		{"club-hilltop", "Hilltop Dojo", "#dc2626"},
 		{"club-city", "City Warriors", "#16a34a"},
 		{"club-sakura", "Sakura Jiu Jitsu Academy", "#7c3aed"},
+		{"club-north", "Northside Martial Arts", "#ea580c"},
+		{"club-coast", "Coastal Jiu Jitsu", "#0891b2"},
+		{"club-iron", "Iron Oak Dojo", "#65a30d"},
+		{"club-sunrise", "Sunrise Academy", "#db2777"},
 	}
 	givenNames = []string{
 		"Yuki", "Daniel", "Aisha", "Tom", "Sofia", "Haruto", "Mia", "Ravi",
@@ -45,12 +97,23 @@ var (
 // Ensure inserts demo data idempotently; safe to call on every boot.
 func userPhotoPath(id string) string {
 	n := 0
-	for _, c := range id { if c >= '0' && c <= '9' { n = n*10 + int(c-'0') } }
-	if n == 0 { n = len(id) }
+	for _, c := range id {
+		if c >= '0' && c <= '9' {
+			n = n*10 + int(c-'0')
+		}
+	}
+	if n == 0 {
+		n = len(id)
+	}
 	return fmt.Sprintf("/media/fighter_%d.jpg", n%6+1)
 }
 
-func Ensure(store *db.DB) error {
+func Ensure(store *db.DB) error { return EnsureScale(store, ScaleMedium) }
+
+// EnsureScale seeds the generic demo tournament at the requested scale.
+func EnsureScale(store *db.DB, scale Scale) error {
+	profile := profileFor(scale)
+	activeClubs := clubs[:min(profile.Clubs, len(clubs))]
 	tx, err := store.Begin()
 	if err != nil {
 		return err
@@ -69,9 +132,9 @@ func Ensure(store *db.DB) error {
 		`{"primary":"#2563eb","accent":"#f59e0b","ink":"#0f172a"}`,
 		"/media/logo.png", "/media/banner.png")
 
-	for i, c := range clubs {
+	for i, c := range activeClubs {
 		add(`INSERT OR IGNORE INTO clubs (id, tenant_id, name, logo_path, primary_colour) VALUES (?, ?, ?, ?, ?)`,
-			c.id, tenantID, c.name, fmt.Sprintf("/media/club_logo_%d.jpg", i+1), c.colour)
+			c.id, tenantID, c.name, fmt.Sprintf("/media/club_logo_%d.jpg", i%4+1), c.colour)
 	}
 
 	for i, rank := range []struct{ id, label, colour, kind string }{
@@ -120,34 +183,38 @@ func Ensure(store *db.DB) error {
 	officialNames := []string{
 		"Kenji Sato", "Nina Sutherland", "Diego Alvarez", "Shihan H. Yamamoto",
 		"Grace Okafor", "Tobias Reinhardt", "Mei Lin", "Owen Bradley",
+		"Ayaka Nishimura", "Samuel Osei", "Lucia Ferrara", "Jonas Weber",
+		"Hana Kobayashi", "Rafael Duarte", "Ingrid Larsen", "Marco Bianchi",
 	}
-	for i, name := range officialNames {
+	for i := 0; i < profile.Officials && i < len(officialNames); i++ {
 		id := "u-official"
 		if i > 0 {
 			id = fmt.Sprintf("u-official-%d", i+1)
 		}
-		addUser(id, fmt.Sprintf("%s (Official)", name), fmt.Sprintf("official%d@demo.j3", i+1),
+		addUser(id, fmt.Sprintf("%s (Official)", officialNames[i]), fmt.Sprintf("official%d@demo.j3", i+1),
 			"official", "", "independent")
 	}
 
-	leaderNames := []string{"Laura Mills", "Marcus Reed", "Priya Shah", "Yoshi Tanaka"}
-	for i, name := range leaderNames {
-		addUser(fmt.Sprintf("u-leader-%d", i+1), fmt.Sprintf("%s (%s)", name, clubs[i].name),
-			fmt.Sprintf("leader%d@demo.j3", i+1), "club_leader", clubs[i].id, "independent")
+	leaderNames := []string{"Laura Mills", "Marcus Reed", "Priya Shah", "Yoshi Tanaka",
+		"Nadia Okafor", "Felix Grant", "Sofia Marino", "Ethan Park"}
+	for i, c := range activeClubs {
+		name := leaderNames[i%len(leaderNames)]
+		addUser(fmt.Sprintf("u-leader-%d", i+1), fmt.Sprintf("%s (%s)", name, c.name),
+			fmt.Sprintf("leader%d@demo.j3", i+1), "club_leader", c.id, "independent")
 	}
 	// Compatibility alias used by QA scripts and tests.
-	addUser("u-leader", "Laura Mills (Riverside)", "leader@demo.j3", "club_leader", clubs[0].id, "independent")
+	addUser("u-leader", "Laura Mills (Riverside)", "leader@demo.j3", "club_leader", activeClubs[0].id, "independent")
 
 	addUser("u-spectator", "Sam Viewer (Spectator)", "viewer@demo.j3", "spectator", "", "independent")
 
 	fighters := make([]struct {
 		id, userID, name, clubID, beltID, dob, gender string
 		weight                                        float64
-	}, 0, 48)
-	for i := 0; i < 48; i++ {
+	}, 0, profile.Fighters)
+	for i := 0; i < profile.Fighters; i++ {
 		name := fmt.Sprintf("%s %s", givenNames[i%len(givenNames)], surnames[(i+i/24)%len(surnames)])
 		id := fmt.Sprintf("u-fighter-%02d", i+1)
-		clubID := clubs[i%len(clubs)].id
+		clubID := activeClubs[i%len(activeClubs)].id
 		source := "club_invite"
 		if i%7 == 0 {
 			clubID = ""
@@ -156,7 +223,7 @@ func Ensure(store *db.DB) error {
 		addUser(id, fmt.Sprintf("%s (Fighter)", name), fmt.Sprintf("fighter-%02d@demo.j3", i+1),
 			"fighter", clubID, source)
 		year := 1990 + i%28
-		if i >= 42 {
+		if i >= profile.Fighters-6 {
 			year = 2010 + i%4
 		}
 		gender := "male"
@@ -175,12 +242,12 @@ func Ensure(store *db.DB) error {
 		})
 	}
 
-	for _, f := range fighters {
+	for i, f := range fighters {
 		add(`INSERT OR IGNORE INTO fighters
 			(id, tenant_id, user_id, club_id, belt_rank_id, display_name, date_of_birth, weight_kg, gender, avatar_path)
 			VALUES (?, ?, ?, NULLIF(?, ''), ?, ?, ?, ?, ?, ?)`,
 			f.id, tenantID, f.userID, f.clubID, f.beltID, f.name, f.dob, f.weight, f.gender,
-			fmt.Sprintf("/media/fighter_%d.jpg", ((f.id[1]-'0')-1)%6+1))
+			fmt.Sprintf("/media/fighter_%d.jpg", i%6+1))
 	}
 
 	add(`INSERT OR IGNORE INTO rule_sets (id, tenant_id, name, version, config_json) VALUES (?, ?, ?, ?, ?)`,
@@ -212,7 +279,11 @@ func Ensure(store *db.DB) error {
 			category.id, "ev-demo", category.name, category.kind,
 			category.min, category.max, category.gender, i+1)
 	}
-	for i, name := range []string{"Mat 1", "Mat 2", "Mat 3", "Kata Area"} {
+	for i := 0; i < profile.Mats; i++ {
+		name := fmt.Sprintf("Mat %d", i+1)
+		if i == profile.Mats-1 {
+			name = "Kata Area"
+		}
 		add(`INSERT OR IGNORE INTO mats (id, event_id, name, sort_order) VALUES (?, ?, ?, ?)`,
 			fmt.Sprintf("mat-%d", i+1), "ev-demo", name, i+1)
 	}
@@ -227,6 +298,42 @@ func Ensure(store *db.DB) error {
 	add(`INSERT OR IGNORE INTO discipline_formats
 		(event_id, discipline_id, format, knockout, third_place, dual_bronze, retry_ties, order_policy)
 		VALUES ('ev-demo', 'disc-fight', 'single_elimination', 'single_elimination', 'rematch', 1, 0, 'weight_then_age')`)
+
+	// Event-details page data. Only Okami used to seed these tables, so the
+	// default demo event's details page was an empty shell.
+	add(`INSERT OR IGNORE INTO event_info
+		(event_id, organiser, venue, costs_json, refreshments, parking, hotel_json, evening_json, course_json, attendance_rule)
+		VALUES ('ev-demo', 'J3 Demo Organiser', 'Riverside Sports Centre', ?, 'Café open all day; bring water.', 'Free parking on site.', '[]', '{}', '{"required":false,"start":"09:00","groups":["Juniors","Adults"]}', '')`,
+		`[{"label":"Competitor","amount":20,"currency":"GBP"},{"label":"Spectator","amount":5,"currency":"GBP"}]`)
+	for i, item := range []struct{ name, note string }{
+		{"Clean pressed Gi", "Required for all fighting disciplines"},
+		{"Belt", "Correctly tied for your grade"},
+		{"Mouth guard", "Mandatory for contact divisions"},
+		{"Shin / instep guards", "Required for Randori"},
+	} {
+		add(`INSERT OR IGNORE INTO kit_requirements (id, event_id, item, note) VALUES (?, 'ev-demo', ?, ?)`,
+			fmt.Sprintf("demo-kit-%02d", i+1), item.name, item.note)
+	}
+	// Reuse the discipline IDs: awards treats discipline_rules and disciplines
+	// as one list, so a second ID for the same discipline would duplicate it.
+	for _, rule := range []struct{ id, name, kind, rules string }{
+		{"disc-fight", "JJ Fighting System", "fight", `{"matchSeconds":300,"ippon":3,"wazaAri":1,"shidoLimit":3}`},
+		{"disc-newaza", "Ne-Waza / Katamewaza", "fight", `{"holdSeconds":10,"submissionInstantWin":true}`},
+		{"disc-kata", "Kata", "kata", `{"panel":3,"maxPerSection":10}`},
+	} {
+		add(`INSERT OR IGNORE INTO discipline_rules (id, event_id, name, kind, rules_json) VALUES (?, 'ev-demo', ?, ?, ?)`,
+			rule.id, rule.name, rule.kind, rule.rules)
+	}
+	for i, staff := range []struct{ mat, role, user string }{
+		{"Mat 1", "main judge", "u-official"},
+		{"Mat 1", "scorekeeper", "u-official-2"},
+		{"Mat 2", "main judge", "u-official-3"},
+		{"Mat 2", "scorekeeper", "u-official-4"},
+	} {
+		add(`INSERT OR IGNORE INTO mat_staff (id, event_id, mat_name, role, user_id, sort_order)
+			VALUES (?, 'ev-demo', ?, ?, ?, ?)`,
+			fmt.Sprintf("demo-staff-%02d", i+1), staff.mat, staff.role, staff.user, i)
+	}
 
 	// Entrants: assign by index-derived category, with kata as a second division.
 	byCategory := map[string][]string{}
@@ -256,7 +363,7 @@ func Ensure(store *db.DB) error {
 	sort.Strings(catKeys)
 	for _, cat := range catKeys {
 		ids := byCategory[cat]
-		for i := 0; i+1 < len(ids) && fightNo < 30; i += 2 {
+		for i := 0; i+1 < len(ids) && fightNo < profile.MaxFights; i += 2 {
 			fightNo++
 			id := fmt.Sprintf("fight-%02d", fightNo)
 			fightIDs = append(fightIDs, id)
@@ -272,7 +379,7 @@ func Ensure(store *db.DB) error {
 			}
 			matID := "mat-1"
 			if cat == "cat-kata" {
-				matID = "mat-4"
+				matID = fmt.Sprintf("mat-%d", profile.Mats)
 			}
 			roundLabel := fmt.Sprintf("Round %d", 1+(fightNo%3))
 			if cat == "cat-kata" {
@@ -298,6 +405,9 @@ func Ensure(store *db.DB) error {
 	}
 
 	// Officials assigned per contest: shown on the big-screen scoreboard.
+	// Rotate the first four officials across contests. Keeping this set fixed
+	// (regardless of scale) leaves the rest available as genuinely unassigned
+	// officials for RBAC tests and manual assignment.
 	officialIDs := []string{"u-official", "u-official-2", "u-official-3", "u-official-4"}
 	for i, fightID := range fightIDs {
 		add(`INSERT OR IGNORE INTO fight_officials (fight_id, user_id, role) VALUES (?, ?, ?)`,

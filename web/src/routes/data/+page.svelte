@@ -54,11 +54,11 @@
 
   <div class="card">
     <div class="controls">
-      <select bind:value={table} on:change={changeTable}>{#each tables as item}<option value={item}>{item}</option>{/each}</select>
+      <select aria-label="Data table" bind:value={table} on:change={changeTable}>{#each tables as item}<option value={item}>{item}</option>{/each}</select>
       <input bind:value={search} placeholder="Search…" on:input={() => { offset = 0; void load(); }} />
-      <select bind:value={filterColumn}><option value="">Filter column…</option>{#each columns as column}<option value={column}>{column}</option>{/each}</select>
+      <select aria-label="Filter column" bind:value={filterColumn}><option value="">Filter column…</option>{#each columns as column}<option value={column}>{column}</option>{/each}</select>
       <input bind:value={filterValue} placeholder="Value" on:input={() => { offset = 0; void load(); }} />
-      <select bind:value={sort} on:change={() => void load()}>{#each columns as column}<option value={column}>Sort: {column}</option>{/each}</select>
+      <select aria-label="Sort column" bind:value={sort} on:change={() => void load()}>{#each columns as column}<option value={column}>Sort: {column}</option>{/each}</select>
       <button class="btn" on:click={() => void load()}>Apply</button>
     </div>
     <p class="muted small">{count} row{count === 1 ? '' : 's'} · page {Math.floor(offset / limit) + 1}</p>
@@ -74,7 +74,7 @@
     </div>
     <div class="pager">
       <button class="btn" disabled={offset === 0} on:click={() => { offset = Math.max(0, offset - limit); void load(); }}>← Previous</button>
-      <button class="btn" disabled={count < limit} on:click={() => { offset += limit; void load(); }}>Next →</button>
+      <button class="btn" disabled={rows.length < limit} on:click={() => { offset += limit; void load(); }}>Next →</button>
     </div>
   </div>
 </div>

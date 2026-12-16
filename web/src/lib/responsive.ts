@@ -42,6 +42,11 @@ function createLimiter(
         state.button = document.createElement('button');
         state.button.type = 'button';
         state.button.className = 'phone-limit-more';
+        state.button.id = `phone-more-${Math.random().toString(36).slice(2, 8)}`;
+        const listId = node.id || `${state.button.id}-list`;
+        if (!node.id) node.id = listId;
+        state.button.setAttribute('aria-controls', listId);
+        state.button.setAttribute('aria-expanded', 'false');
         state.button.addEventListener('click', () => {
           state.expanded = !state.expanded;
           apply();
@@ -50,6 +55,7 @@ function createLimiter(
         if (anchor) anchor.after(state.button); else node.after(state.button);
       }
       state.button.textContent = state.expanded ? 'Show less' : `Show ${extra} more`;
+      state.button.setAttribute('aria-expanded', state.expanded ? 'true' : 'false');
     } else {
       state.button?.remove();
       state.button = null;

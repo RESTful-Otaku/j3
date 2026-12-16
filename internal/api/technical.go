@@ -56,7 +56,14 @@ func (s *Server) callTechnicalResult(w http.ResponseWriter, r *http.Request) {
 	}
 	outcome := "win_" + body.Winner
 	if technicalDQReasons[body.Reason] {
-		outcome = "dq_" + body.Winner
+		// Every consumer reads dq_X as "X was disqualified" (awards credits
+		// the opponent, displays name the other corner), so record the loser,
+		// never the winner.
+		loser := "blue"
+		if body.Winner == "blue" {
+			loser = "red"
+		}
+		outcome = "dq_" + loser
 	}
 	technique := "Technical result · " + reasonLabel
 	if strings.TrimSpace(body.Detail) != "" {
@@ -107,6 +114,6 @@ func (s *Server) callTechnicalResult(w http.ResponseWriter, r *http.Request) {
 	s.broadcastState("brackets")
 	s.broadcastState("medals")
 	s.broadcastState("standings")
-	_, _ = s.recomputeAwards(r.Context(), s.defaultEventID(r))
+	s.recomputeAwardsForFight(r, fightID)
 	s.getFightState(w, r)
 }

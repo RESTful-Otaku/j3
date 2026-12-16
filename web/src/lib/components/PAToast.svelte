@@ -49,8 +49,8 @@
   }
   .toast {
     display: flex; gap: 12px; align-items: center; padding: 16px 18px; border-radius: 14px;
-    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-soft));
-    color: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.45); animation: slide .3s ease-out;
+    background: var(--brand-primary-fill, var(--brand-primary));
+    color: var(--brand-on-primary, #fff); box-shadow: 0 18px 50px rgba(0,0,0,.45); animation: slide .3s ease-out;
   }
   .toast strong { display: block; font-size: 1rem; }
   .toast small { display: block; opacity: .85; margin-top: 2px; }

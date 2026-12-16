@@ -215,7 +215,9 @@
   .event-chip { flex:0 0 58px; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:1px solid var(--brand-border); border-radius:10px; background:var(--brand-surface-2); color:var(--brand-ink); cursor:pointer; }
   .event-chip small { font-size:.62rem; opacity:.75; max-width:52px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .event-chip.past { border-color:var(--win); }
-  .event-chip.current { background:var(--brand-primary); color:var(--brand-ink); border-color:var(--brand-accent); transform:translateY(-2px); }
+  .event-chip.current { background:var(--brand-primary); color:var(--brand-on-primary); border-color:var(--brand-accent); transform:translateY(-2px); }
+  /* Full opacity on the active chip: 75% white over a dark primary was 4.16:1. */
+  .event-chip.current small { opacity: 1; }
   .views { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
   .rank-row { display:grid; grid-template-columns:28px 1fr auto; gap:8px; align-items:center; margin-top:9px; font-size:.84rem; }
   .rank-row small { color:var(--brand-ink); opacity:.75; }

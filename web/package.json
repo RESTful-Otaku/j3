@@ -18,7 +18,8 @@
     "icons": "bash ../scripts/icons.sh",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:storybook": "vitest run --project storybook"
+    "test:storybook": "vitest run --project storybook",
+    "postbuild": "node scripts/strip-qa-bundle.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

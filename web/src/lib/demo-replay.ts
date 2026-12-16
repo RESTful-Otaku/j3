@@ -1,4 +1,5 @@
 import { derived, get, writable } from 'svelte/store';
+import { goto } from '$app/navigation';
 import { api, type SimulationBout, type SimulationResult } from './api';
 
 export type ReplayStanding = {
@@ -367,14 +368,14 @@ function applyReplayUrl(state: ReplaySnapshot) {
     for (const key of REPLAY_QUERY_KEYS) {
       if (next.searchParams.has(key)) { next.searchParams.delete(key); changed = true; }
     }
-    if (changed) window.history.replaceState(window.history.state, '', next);
+    if (changed) void goto(next, { state: window.history.state, replace: true, shallow: true });
     return;
   }
   const query = replayQuery(state);
   if (next.search !== `?${query}`) {
     for (const key of REPLAY_QUERY_KEYS) next.searchParams.delete(key);
     for (const [key, value] of new URLSearchParams(query)) next.searchParams.set(key, value);
-    window.history.replaceState(window.history.state, '', next);
+    void goto(next, { state: window.history.state, replace: true, shallow: true });
   }
 }
 

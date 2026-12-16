@@ -112,6 +112,8 @@ function saveOutbox(entries: OutboxEntry[]): void { try { localStorage.setItem(O
 function enqueueOfflineWrite(url: string, init?: RequestInit): void {
   const method = (init?.method || 'GET').toUpperCase();
   if (method === 'GET' || method === 'HEAD') return;
+  // Never persist credentials or account creation in plaintext localStorage.
+  if (url.startsWith('/api/v1/auth') || url.startsWith('/api/v1/signup')) return;
   const entry: OutboxEntry = { id: `ow-${Date.now()}-${Math.random().toString(36).slice(2,8)}`, url, method, body: typeof init?.body === 'string' ? init.body : null, ts: new Date().toISOString() };
   const entries = loadOutbox(); entries.push(entry); saveOutbox(entries);
 }
@@ -422,6 +424,11 @@ async function demoLogin(): Promise<boolean> {
   try {
     const data = await fetchDemoSession();
     localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+    // Tell the UI role guard: the session now exists, so operator routes must
+    // not be treated as an unauthenticated visitor's pages.
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('j3-session-changed', { detail: data }));
+    }
     return true;
   } catch (e) {
     lastAuthError = e instanceof Error ? e.message : 'demo sign-in failed';
@@ -462,6 +469,11 @@ function ensureAuth() {
   return authReady;
 }
 
+/** Resolves once the initial (demo) sign-in attempt has settled. */
+export function authSettled(): Promise<void> {
+  return ensureAuth().then(() => undefined).catch(() => undefined);
+}
+
 // Called by the login/sign-out store and by 401 recovery.
 export function resetAuthCache() { authReady = null; }
 
@@ -476,9 +488,21 @@ async function authorisedHeaders(init?: RequestInit): Promise<Headers> {
 
 async function recoverAuth(): Promise<boolean> {
   localStorage.removeItem(SESSION_KEY);
+  // Drop the stale UI role too, so operator navigation cannot outlive the
+  // session that granted it.
+  localStorage.removeItem('j3-role');
   resetAuthCache();
   const ok = await demoLogin();
   resetAuthCache();
+  if (!ok && typeof window !== 'undefined') {
+    // No demo re-login available (production): never silently continue as a
+    // demo admin. Send the user to sign in again.
+    window.dispatchEvent(new Event('j3-session-changed'));
+    const path = window.location?.pathname ?? '/';
+    if (!['/login', '/signup', '/welcome'].some((prefix) => path.startsWith(prefix))) {
+      try { window.location.assign('/login'); } catch { /* sandboxed/test environments */ }
+    }
+  }
   return ok && Boolean(storedToken());
 }
 
@@ -745,6 +769,12 @@ export const postJson = <T>(url: string, body: unknown) => requestJson<T>(url, {
   body: JSON.stringify(body),
 });
 
+export const deleteJson = <T = { ok: boolean }>(url: string, body?: unknown) => requestJson<T>(url, {
+  method: 'DELETE',
+  headers: body === undefined ? undefined : { 'Content-Type': 'application/json', Accept: 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
 export const api = {
   health: () => getJson<{ status: string }>('/healthz'),
   version: () => getJson<{ name: string; version: string; demo?: boolean }>('/api/v1/version'),
@@ -822,7 +852,9 @@ export const api = {
     if (offlineDemoEnabled()) {
       // The native WebView has no venue SSE endpoint; emit the cheap invalidation
       // frame the views use so live mode keeps refetching bundled/simulated state.
-      const timer = window.setInterval(() => onEvent({ type: 'state.changed' }), 5000);
+      // A wildcard kind lets every onLiveChange subscriber refetch; a bare
+      // frame with no payload used to match none of them.
+      const timer = window.setInterval(() => onEvent({ type: 'state.changed', payload: { kind: '*' } as unknown as FightState }), 5000);
       return () => window.clearInterval(timer);
     }
     const source = new EventSource(apiUrl('/api/v1/events/stream'));
@@ -958,12 +990,17 @@ export type StatsResult = {
 // Polls a data source and keeps all open display tabs live-synced.
 export function livePoll<T>(load: () => Promise<T>, intervalMs: number, onData: (data: T) => void) {
   let stopped = false;
+  let inFlight = false;
   const tick = async () => {
-    if (stopped) return;
+    // Never overlap ticks: a slow response must not overwrite a newer frame.
+    if (stopped || inFlight) return;
+    inFlight = true;
     try {
       onData(await load());
     } catch {
       // Keep the last good frame when the venue server is briefly unavailable.
+    } finally {
+      inFlight = false;
     }
   };
   void tick();

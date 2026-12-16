@@ -34,12 +34,44 @@ func TestSeedEntrantsSpreadsClubs(t *testing.T) {
 }
 
 func TestWithByes(t *testing.T) {
+	// Three entrants: the top seed gets the bye, 2 v 3 play.
 	got := rules.WithByes([]string{"a", "b", "c"})
-	if len(got) != 4 || got[3] != "BYE" {
-		t.Fatalf("unexpected byes: %v", got)
+	want := []string{"a", "BYE", "b", "c"}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("WithByes(3) = %v, want %v", got, want)
+		}
 	}
 	if got := rules.WithByes(nil); len(got) != 0 {
 		t.Fatalf("empty input: %v", got)
+	}
+}
+
+func TestWithByesSeedsSeparate(t *testing.T) {
+	// Eight entrants fill the bracket exactly: 1 v 8, 4 v 5, 2 v 7, 3 v 6.
+	ids := []string{"s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"}
+	got := rules.WithByes(ids)
+	want := []string{"s1", "s8", "s4", "s5", "s2", "s7", "s3", "s6"}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("WithByes(8) = %v, want %v", got, want)
+		}
+	}
+	// Five entrants: seeds 1-3 get byes and 4 v 5 is the only real match.
+	five := rules.WithByes(ids[:5])
+	byes, matches := 0, 0
+	for i := 0; i+1 < len(five); i += 2 {
+		if five[i] == "BYE" || five[i+1] == "BYE" {
+			byes++
+		} else {
+			matches++
+		}
+	}
+	if byes != 3 || matches != 1 {
+		t.Fatalf("WithByes(5) = %v: byes=%d matches=%d, want 3 byes and 1 match", five, byes, matches)
+	}
+	if five[0] != "s1" || five[4] != "s2" || five[6] != "s3" {
+		t.Fatalf("top seeds not protected: %v", five)
 	}
 }
 

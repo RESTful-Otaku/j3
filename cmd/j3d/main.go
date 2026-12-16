@@ -12,7 +12,9 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
+	"time"
 
 	"github.com/restful-otaku/j3/internal/api"
 	"github.com/restful-otaku/j3/internal/config"
@@ -47,6 +49,7 @@ func serve() {
 	dbPath := flag.String("db", cfg.DBPath, "SQLite database path")
 	version := flag.String("version", cfg.Version, "build version")
 	seedDemo := flag.Bool("seed", cfg.SeedDemo, "ensure demo data exists on boot")
+	seedScale := flag.String("scale", cfg.SeedScale, "demo tournament size: small|local, medium|regional, large|international")
 	flag.Parse()
 
 	store, err := db.Open(*dbPath)
@@ -61,8 +64,10 @@ func serve() {
 	}
 
 	if *seedDemo {
-		must(seed.Ensure(store))
-		log.Printf("demo data ready")
+		scale, err := seed.ParseScale(*seedScale)
+		must(err)
+		must(seed.EnsureScale(store, scale))
+		log.Printf("demo data ready (%s tournament)", scale)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -73,6 +78,10 @@ func serve() {
 		Addr:              *addr,
 		Handler:           venue.Handler(),
 		ReadHeaderTimeout: cfg.Timeout,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    1 << 20,
+		// WriteTimeout stays 0: SSE streams must never be cut off.
 	}
 	go func() {
 		log.Printf("J3 venue server listening on %s (db: %s)", *addr, *dbPath)
@@ -97,6 +106,7 @@ func seedCommand(args []string, reset bool) error {
 	dbPath := flags.String("db", cfg.DBPath, "SQLite database path")
 	full := flags.Bool("full", false, "seed a complete verifiable tournament")
 	okami := flags.Bool("okami", true, "seed the Okami Jiu Jitsu Challenger demo")
+	scaleRaw := flags.String("scale", cfg.SeedScale, "generic demo size: small|local, medium|regional, large|international")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -112,9 +122,25 @@ func seedCommand(args []string, reset bool) error {
 		return err
 	}
 	defer store.Close()
-	if err := seed.Ensure(store); err != nil {
+	scale, err := seed.ParseScale(*scaleRaw)
+	if err != nil {
 		return err
 	}
+	// When a non-default size is requested, don't also seed the fixed-size
+	// Okami showcase: it would become the newest event and hide the scaled one.
+	okamiSet := false
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "okami" {
+			okamiSet = true
+		}
+	})
+	if !okamiSet && scale != seed.ScaleMedium {
+		*okami = false
+	}
+	if err := seed.EnsureScale(store, scale); err != nil {
+		return err
+	}
+	log.Printf("generic demo tournament seeded at %s scale", scale)
 	if *okami {
 		if err := seed.EnsureOkami(store); err != nil {
 			return err
@@ -137,10 +163,12 @@ func simulateCommand(args []string) error {
 	flags := flag.NewFlagSet("simulate", flag.ContinueOnError)
 	seed := flags.Int64("seed", 42, "simulation seed")
 	fighters := flags.Int("fighters", 50, "number of fighters")
+	scale := flags.String("scale", "", "tournament size shortcut: small|local (12), medium|regional (50), large|international (200)")
 	out := flags.String("out", "", "write JSON snapshot to this file (default: stdout)")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
+	applyScale(flags, *scale, fighters)
 	result := simulator.Run(*seed, *fighters)
 	data, err := json.MarshalIndent(result, "", "  ")
 	if err != nil {
@@ -167,10 +195,12 @@ func stressCommand(args []string) error {
 	users := flags.Int("users", 8, "number of concurrent synthetic users")
 	mutations := flags.Int("mutations", 0, "number of synthetic mutations (0=steps*users)")
 	steps := flags.Int("steps", 64, "number of simulated steps (hours of use compressed)")
+	scale := flags.String("scale", "", "tournament size shortcut: small|local (12), medium|regional (50), large|international (200)")
 	out := flags.String("out", "", "write JSON to file (default stdout)")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
+	applyScale(flags, *scale, fighters)
 	result := simulator.RunExtended(*seed, *fighters, *users, *mutations, *steps)
 	data, err := json.MarshalIndent(result, "", "  ")
 	if err != nil {
@@ -187,6 +217,31 @@ func stressCommand(args []string) error {
 		}
 	}
 	return os.WriteFile(*out, data, 0o644)
+}
+
+// applyScale turns a plain-language tournament size into a fighter count,
+// unless the caller passed -fighters explicitly (an explicit count wins).
+func applyScale(flags *flag.FlagSet, scale string, fighters *int) {
+	if strings.TrimSpace(scale) == "" {
+		return
+	}
+	explicit := false
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "fighters" {
+			explicit = true
+		}
+	})
+	if explicit {
+		return
+	}
+	switch strings.ToLower(strings.TrimSpace(scale)) {
+	case "small", "local", "s":
+		*fighters = 12
+	case "large", "international", "l":
+		*fighters = 200
+	default: // medium / regional
+		*fighters = 50
+	}
 }
 
 func must(err error) {

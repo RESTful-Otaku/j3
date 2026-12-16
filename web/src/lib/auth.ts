@@ -1,4 +1,4 @@
-import { api, bootstrapQaSession, demoSession, postJson, resetAuthCache } from './api';
+import { api, bootstrapQaSession, clearOutbox, demoSession, postJson, resetAuthCache } from './api';
 import { setRole, type Role } from './nav';
 
 export type Session = {
@@ -86,7 +86,19 @@ export function saveSession(value: Session) {
 }
 export function clearSession() {
   localStorage.removeItem(KEY);
+  // A stale role would keep the operator nav (and route guard) alive after
+  // sign-out, and queued writes belong to the session being ended.
+  setRole('spectator');
+  clearOutbox();
   resetAuthCache();
+}
+
+// Sign out everywhere on this device: revoke the server session best-effort,
+// then clear the local session, role and offline write queue.
+export async function signOut(): Promise<void> {
+  try { await postJson('/api/v1/auth/logout', {}); } catch { /* offline: local clear still wins */ }
+  clearSession();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('j3-session-changed'));
 }
 
 // Local QA only: replace the bearer session with one issued for another seeded
@@ -104,10 +116,31 @@ export function syncRoleFromSession() {
   if (current) setRole(uiRole(current.role));
 }
 
-export async function login(email: string, provider: string, password?: string) {
-  return postJson<{ challengeId: string; mfaRequired: boolean; demoCode: string; provider: string }>(
-    '/api/v1/auth/login', { email, password, provider },
-  );
+export type LoginResult = {
+  email?: string;
+  challengeId?: string;
+  mfaRequired?: boolean;
+  demoCode?: string;
+  provider?: string;
+  token?: string;
+  role?: string;
+  userId?: string;
+  expiresAt?: string;
+  mustChangePassword?: boolean;
+};
+
+export async function login(email: string, provider: string, password?: string): Promise<LoginResult> {
+  const result = await postJson<LoginResult>('/api/v1/auth/login', { email, password, provider });
+  // When no MFA channel is configured the server returns a session directly;
+  // store it here so the login page can continue without a code step.
+  if (result.token) {
+    saveSession({
+      token: result.token, email, role: result.role ?? '', expiresAt: result.expiresAt ?? '',
+      userId: result.userId, mustChangePassword: result.mustChangePassword,
+    });
+    if (result.role) setRole(uiRole(result.role));
+  }
+  return result;
 }
 
 export async function verify(email: string, code: string) {
@@ -118,16 +151,9 @@ export async function verify(email: string, code: string) {
 }
 
 export async function passkey(email: string) {
-  if ('PublicKeyCredential' in window) {
-    // Real relying-party verification is configured server-side in production.
-    try {
-      await navigator.credentials.create({ publicKey: {
-        challenge: new Uint8Array(32), rp: { name: 'J3' },
-        user: { id: new Uint8Array(16), name: email, displayName: email },
-        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-      } });
-    } catch { /* demo falls back to the MFA code */ }
-  }
+  // Do not touch the real WebAuthn API until a server-issued challenge and
+  // relying-party verification exist: creating a credential with a zero
+  // challenge would prompt users for a meaningless passkey.
   return login(email, 'passkey');
 }
 

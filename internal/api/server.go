@@ -5,22 +5,22 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
-	"time"
 	"log/slog"
 	"net/http"
 	"os"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/restful-otaku/j3/internal/auth"
+	"github.com/restful-otaku/j3/internal/db"
 	"github.com/restful-otaku/j3/internal/storage"
 	"github.com/restful-otaku/j3/internal/storage/sqlite"
-	"github.com/restful-otaku/j3/internal/db"
 )
 
 // Server holds dependencies for the venue HTTP API.
 type Server struct {
-	Store     *db.DB
+	Store *db.DB
 	// Storage is the persistence PORT (internal/storage); Store is kept for
 	// incremental migration. Both wrap the same underlying DB.
 	Storage   storage.DB
@@ -126,12 +126,16 @@ func New(store *db.DB, version string) *Server {
 	mux.HandleFunc("POST /api/v1/demo/fights/{id}/forfeit", s.forfeitFight)
 	mux.HandleFunc("POST /api/v1/demo/entrants/{id}/status", s.entrantStatus)
 	mux.HandleFunc("POST /api/v1/uploads", s.upload)
-	_ = os.MkdirAll("data/uploads", 0o755)
-	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("data/uploads"))))
+	uploadDir := uploadRoot()
+	_ = os.MkdirAll(uploadDir, 0o755)
+	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", uploadsHandler(uploadDir)))
 	mux.HandleFunc("GET /", s.root)
 	authLimiter := newRateLimiter(envInt("J3_RATE_LIMIT_AUTH_PER_MIN", 30), envInt("J3_RATE_LIMIT_AUTH_BURST", 10))
 	generalLimiter := newRateLimiter(envInt("J3_RATE_LIMIT_PER_MIN", 600), envInt("J3_RATE_LIMIT_BURST", 100))
-	s.handler = rateLimitMiddleware(s.idempotencyMiddleware(s.middleware(mux)), authLimiter, generalLimiter)
+	// Idempotency runs after authentication: a rejected request (401/403/429)
+	// must never consume the key, or an offline-outbox retry after re-login
+	// would be answered as a duplicate and the write silently lost.
+	s.handler = rateLimitMiddleware(s.middleware(s.idempotencyMiddleware(mux)), authLimiter, generalLimiter)
 	return s
 }
 
@@ -202,7 +206,7 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		if origin := allowedCORSOrigin(r); origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			w.Header().Set("Vary", "Origin")
 		}
 		if id := requestID(); id != "" {

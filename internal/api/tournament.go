@@ -215,10 +215,77 @@ func (s *Server) createFromRequest(w http.ResponseWriter, r *http.Request, req c
 		return
 	}
 
+	disciplineIDs := make([]string, 0, len(req.Disciplines))
 	for i, discipline := range req.Disciplines {
 		rulesJSON, _ := json.Marshal(discipline)
+		disciplineID := newID("disc")
+		disciplineIDs = append(disciplineIDs, disciplineID)
 		exec(`INSERT INTO disciplines (id, event_id, name, rules_json, sort_order) VALUES (?, ?, ?, ?, ?)`,
-			newID("disc"), eventID, discipline.Name, string(rulesJSON), i)
+			disciplineID, eventID, discipline.Name, string(rulesJSON), i)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+	}
+
+	// The event-details page reads event_info, kit_requirements,
+	// discipline_rules and discipline_formats. Project the wizard's answers
+	// into those tables so a freshly created tournament is never a blank
+	// shell (venue and required equipment used to live only in the event
+	// details JSON and never reached the page).
+	organiser := "J3 Organiser"
+	if identity, ok := auth.FromContext(r.Context()); ok {
+		_ = tx.QueryRowContext(r.Context(),
+			`SELECT display_name FROM users WHERE id = ?`, identity.UserID).Scan(&organiser)
+	}
+	exec(`INSERT OR REPLACE INTO event_info
+		(event_id, organiser, venue, costs_json, refreshments, parking, hotel_json, evening_json, course_json, attendance_rule)
+		VALUES (?, ?, ?, '[]', '', '', '[]', '{}', '{"required":true}', '')`,
+		eventID, organiser, req.Venue)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	seenKit := map[string]bool{}
+	addKit := func(item, note string) {
+		item = strings.TrimSpace(item)
+		if item == "" || seenKit[strings.ToLower(item)] {
+			return
+		}
+		seenKit[strings.ToLower(item)] = true
+		exec(`INSERT INTO kit_requirements (id, event_id, item, note) VALUES (?, ?, ?, ?)`,
+			newID("kit"), eventID, item, note)
+	}
+	for _, item := range req.Protection {
+		addKit(item, "Required for all competitors")
+	}
+	for _, discipline := range req.Disciplines {
+		for _, item := range discipline.Requirements {
+			addKit(item, "Required for "+discipline.Name)
+		}
+	}
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	for i, discipline := range req.Disciplines {
+		rulesJSON, _ := json.Marshal(discipline)
+		kind := "fight"
+		if strings.Contains(strings.ToLower(discipline.Name), "kata") {
+			kind = "kata"
+		}
+		exec(`INSERT INTO discipline_rules (id, event_id, name, kind, notes, rules_json)
+			VALUES (?, ?, ?, ?, ?, ?)`,
+			newID("dr"), eventID, discipline.Name, kind,
+			strings.Join(discipline.Requirements, ", "), string(rulesJSON))
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		exec(`INSERT INTO discipline_formats
+			(event_id, discipline_id, format, knockout, third_place, dual_bronze, retry_ties, order_policy)
+			VALUES (?, ?, 'round_robin', 'single_elimination', 'if_not_met', 1, 0, 'weight_then_age')`,
+			eventID, disciplineIDs[i])
 		if err != nil {
 			writeError(w, err)
 			return
@@ -264,6 +331,21 @@ func (s *Server) createFromRequest(w http.ResponseWriter, r *http.Request, req c
 		target := auth.CanonicalRole(invite.Role)
 		if target == "" {
 			writeBadRequest(w, "unknown invitation role")
+			return
+		}
+		// The wizard must obey the same authority chain as POST /invites: a
+		// runner cannot mint an admin invite through tournament creation.
+		actorClub := ""
+		_ = tx.QueryRowContext(r.Context(),
+			`SELECT COALESCE(club_id, '') FROM users WHERE id = ?`, actorID).Scan(&actorClub)
+		targetClub := ""
+		if clubID != nil {
+			targetClub, _ = clubID.(string)
+		}
+		if !auth.CanInvite(auth.Role(actorRole), target, actorClub, targetClub) {
+			writeJSON(w, http.StatusForbidden, map[string]string{
+				"error": "your role cannot invite this account type or club",
+			})
 			return
 		}
 		var existingID, existingStatus string

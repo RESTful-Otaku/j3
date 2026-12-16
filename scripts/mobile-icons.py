@@ -4,13 +4,23 @@
 Run automatically before every mobile APK build. Keeping this in source control
 means a fresh checkout never falls back to the stock Capacitor icon.
 """
+import sys
 from pathlib import Path
-
-from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / "web/static/brand/logo.png"
 RES = ROOT / "web/android/app/src/main/res"
+
+try:
+    from PIL import Image, ImageDraw
+except ModuleNotFoundError:
+    # Pillow is optional for builds: the branded launcher assets are committed,
+    # so a machine without it can still assemble the APK.
+    if list(RES.glob("mipmap-*/ic_launcher.png")):
+        print("⚠ Pillow not installed; keeping the existing launcher icons", file=sys.stderr)
+        sys.exit(0)
+    print("❌ Pillow is required to generate the launcher icons", file=sys.stderr)
+    sys.exit(1)
 NAVY = (3, 31, 53, 255)
 
 

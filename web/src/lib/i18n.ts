@@ -10,7 +10,7 @@ export const LOCALES: { id: Locale; label: string; dir?: 'rtl' }[] = [
   { id: 'ja', label: '日本語' }, { id: 'ko', label: '한국어' }, { id: 'zh', label: '中文' },
 ];
 
-type Key = 'dashboard' | 'setup' | 'scoreboard' | 'public' | 'brackets' | 'tables' |
+export type Key = 'dashboard' | 'setup' | 'scoreboard' | 'public' | 'brackets' | 'tables' |
   'pools' | 'control' | 'save' | 'cancel' | 'confirm' | 'participants' |
   'results' | 'schedule' | 'medals' | 'upcoming' | 'live';
 
@@ -26,6 +26,13 @@ const DICTIONARY: Record<Locale, Record<Key, string>> = {
   ja: { dashboard: 'ダッシュボード', setup: '設定', scoreboard: 'スコアボード', public: '公開', brackets: 'トーナメント表', tables: '順位表', pools: 'グループ', control: 'コントロール', save: '保存', cancel: 'キャンセル', confirm: '確認', participants: '出場者', results: '結果', schedule: '日程', medals: 'メダル', upcoming: '次', live: 'ライブ' },
   ko: { dashboard: '대시보드', setup: '설정', scoreboard: '점수판', public: '공개', brackets: '대진표', tables: '순위표', pools: '조', control: '제어', save: '저장', cancel: '취소', confirm: '확인', participants: '참가자', results: '결과', schedule: '일정', medals: '메달', upcoming: '다음', live: '라이브' },
   zh: { dashboard: '仪表板', setup: '设置', scoreboard: '记分牌', public: '公开', brackets: '对阵表', tables: '积分榜', pools: '小组', control: '控制', save: '保存', cancel: '取消', confirm: '确认', participants: '参赛者', results: '结果', schedule: '赛程', medals: '奖牌', upcoming: '即将开始', live: '直播' },
+};
+
+// Nav labels that have dictionary entries (others stay in English).
+export const NAV_LABEL_KEYS: Record<string, Key> = {
+  'Public board': 'public', 'Brackets': 'brackets', 'Tables & rankings': 'tables',
+  'Fight pools': 'pools', 'Display control': 'control', 'Live scoreboard': 'scoreboard',
+  'Create tournament': 'setup',
 };
 
 export function translate(locale: string, key: Key): string {

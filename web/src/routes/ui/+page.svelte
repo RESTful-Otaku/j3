@@ -95,7 +95,7 @@
 </div>
 
 <ConfirmDialog
-  open={dialogOpen}
+  bind:open={dialogOpen}
   title="Confirm this action?"
   message="This is how important confirmations appear to runners and officials."
   confirmLabel="Confirm"

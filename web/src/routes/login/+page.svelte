@@ -28,7 +28,9 @@
   if (session()) goto('/');
 
   onMount(() => {
-    forcedNotice = new URLSearchParams(window.location.search).get('password') === '1';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('email')) email = params.get('email') ?? email;
+    forcedNotice = params.get('password') === '1';
     const onForced = () => {
       forcedNotice = true;
       step = 'method';
@@ -65,8 +67,22 @@
     busy = true;
     try {
       const result = provider === 'passkey' ? await passkey(email) : await login(email, provider, password);
-      demoCode = result.demoCode;
-      code = result.demoCode;
+      if (!result.mfaRequired && result.token) {
+        // No second factor configured: the session is already stored.
+        if (result.mustChangePassword) {
+          currentPassword = password;
+          newPassword = '';
+          confirmPassword = '';
+          step = 'password';
+          notifySuccess('Signed in — choose a new password to continue.');
+          return;
+        }
+        notifySuccess(`Welcome, ${result.email ?? email}`);
+        await goto(landingForRole(result.role ?? 'spectator'));
+        return;
+      }
+      demoCode = result.demoCode ?? '';
+      code = result.demoCode ?? '';
       step = 'mfa';
       notifySuccess('MFA code sent');
     } catch (error) {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { initials } from '../../../lib/format';
+  import { initials, winnerCorner } from '../../../lib/format';
   import { api, livePoll, type DemoFight, type PoolView, type BracketStage, broadcastPA } from '../../../lib/api';
   import { notifySuccess, notifyError } from '../../../lib/toast';
   import { phoneLimit, phoneRows } from '../../../lib/responsive';
@@ -113,7 +113,7 @@
   function winnerFor(a: Slot | null, b: Slot | null) {
     const fight = fights.find((f) =>
       (f.red.id === a?.id && f.blue.id === b?.id) || (f.red.id === b?.id && f.blue.id === a?.id));
-    if (fight?.outcome === 'win_red') return a?.id ?? '';
+    if (winnerCorner(fight?.outcome) === 'red') return a?.id ?? '';
     if (fight?.outcome === 'win_blue') return b?.id ?? '';
     if (fight?.outcome === 'draw') return 'draw';
     return a?.id ?? b?.id ?? '';
@@ -163,7 +163,7 @@
   function outcome(fight: DemoFight, corner: 'red' | 'blue') {
     if (!fight.outcome) return { code: '', win: false };
     if (fight.outcome === 'draw') return { code: 'DP', win: false };
-    const winner = fight.outcome === 'win_red' ? 'red' : 'blue';
+    const winner = winnerCorner(fight.outcome) || 'blue';
     const win = corner === winner;
     const submission = fight.events.some((e) => e.kind === 'submission');
     const technical = fight.outcome.startsWith('dq') || fight.state === 'forfeit';
@@ -179,7 +179,17 @@
       const key = fight.round || 'Round 1';
       (groups[key] ??= []).push(fight);
     }
-    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+    // Tournament order, not alphabetical ("Final" must not precede "Pool").
+    const rank = (label: string) => {
+      const lower = label.toLowerCase();
+      if (lower.includes('pool')) return 100;
+      if (lower.includes('quarter')) return 800;
+      if (lower.includes('semi')) return 900;
+      if (lower.includes('final')) return 1000;
+      const round = Number(lower.match(/\d+/)?.[0] ?? 0);
+      return 200 + round;
+    };
+    return Object.entries(groups).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
   }
   function promote(fight: DemoFight) {
     pendingPromotion = fight;

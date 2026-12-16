@@ -10,11 +10,15 @@
   let expandedId: number | null = null;
   const PAGE_SIZES=[10,15,20,50];
 
+  let loadSeq = 0;
   async function load() {
-    page = 1;
+    // Keep the page the user chose: the 4s refresh must not jump to page 1,
+    // and a slow older response must not overwrite a newer filter result.
+    const seq = ++loadSeq;
     try {
-      entries = (await api.audit({ actor, action, limit: 200 })).entries;
-    } catch { entries = []; }
+      const next = (await api.audit({ actor, action, limit: 200 })).entries;
+      if (seq === loadSeq) entries = next;
+    } catch { if (seq === loadSeq) entries = []; }
   }
   onMount(() => {
     void load();
@@ -43,8 +47,8 @@
   <div class="card">
     <div class="section-title"><h2>Filters</h2></div>
     <div class="field-row">
-      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by actor…" bind:value={actor} on:input={() => void load()} />
-      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by action…" bind:value={action} on:input={() => void load()} />
+      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by actor…" bind:value={actor} on:input={() => { page = 1; void load(); }} />
+      <input class="tab" style="color:var(--brand-ink); cursor:text;" placeholder="Filter by action…" bind:value={action} on:input={() => { page = 1; void load(); }} />
       <button class="btn" on:click={() => void load()}>Refresh</button>
     </div>
   </div>

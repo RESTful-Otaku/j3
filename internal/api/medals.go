@@ -31,12 +31,12 @@ func (s *Server) awardMedals(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Gold         string   `json:"gold"`
-		Silver       string   `json:"silver"`
-		Bronze       []string `json:"bronze"`
-		Category     string   `json:"category"`
-		Discipline   string   `json:"discipline"`
-		EventType    string   `json:"eventType"`
+		Gold       string   `json:"gold"`
+		Silver     string   `json:"silver"`
+		Bronze     []string `json:"bronze"`
+		Category   string   `json:"category"`
+		Discipline string   `json:"discipline"`
+		EventType  string   `json:"eventType"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeBadRequest(w, err.Error())
@@ -98,7 +98,7 @@ func (s *Server) recomputeMedals(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAction(w, r, "fights", "edit") {
 		return
 	}
-	count, err := s.recomputeAwards(r.Context(), s.defaultEventID(r))
+	count, err := s.recomputeAwards(r.Context(), s.eventIDFromRequest(r))
 	if err != nil {
 		writeError(w, err)
 		return
@@ -117,6 +117,27 @@ func (s *Server) recomputeAwards(ctx context.Context, eventID string) (int, erro
 	s.broadcastState("medals")
 	s.broadcastState("standings")
 	return count, nil
+}
+
+// recomputeAwardsForFight recomputes the medals of the fight's own event.
+// Recomputing the newest event instead left the real event's medals stale.
+func (s *Server) recomputeAwardsForFight(r *http.Request, fightID string) {
+	eventID := ""
+	if err := s.Store.QueryRowContext(r.Context(),
+		`SELECT event_id FROM fights WHERE id = ?`, fightID).Scan(&eventID); err != nil {
+		return
+	}
+	_, _ = s.recomputeAwards(r.Context(), eventID)
+}
+
+// recomputeAwardsForKata is the same for a kata performance's event.
+func (s *Server) recomputeAwardsForKata(r *http.Request, performanceID string) {
+	eventID := ""
+	if err := s.Store.QueryRowContext(r.Context(),
+		`SELECT event_id FROM kata_performances WHERE id = ?`, performanceID).Scan(&eventID); err != nil {
+		return
+	}
+	_, _ = s.recomputeAwards(r.Context(), eventID)
 }
 
 func (s *Server) listMedalsHandler(w http.ResponseWriter, r *http.Request) {

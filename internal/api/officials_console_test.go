@@ -220,8 +220,8 @@ func TestTechnicalResultRequiresAssignmentAndRecordsReason(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &dq); err != nil {
 		t.Fatal(err)
 	}
-	if dq.Outcome != "dq_red" {
-		t.Fatalf("cheating outcome = %q, want dq_red", dq.Outcome)
+	if dq.Outcome != "dq_blue" {
+		t.Fatalf("cheating outcome = %q, want dq_blue (red won, blue was disqualified)", dq.Outcome)
 	}
 }
 

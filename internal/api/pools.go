@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/restful-otaku/j3/internal/rules"
 )
@@ -87,13 +88,20 @@ func (s *Server) generatePools(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+	// Regenerating one category must never delete another category's pools.
+	scope := `event_id = ?`
+	scopeArgs := []any{req.EventID}
+	if strings.TrimSpace(req.CategoryID) != "" {
+		scope += ` AND category_id = ?`
+		scopeArgs = append(scopeArgs, req.CategoryID)
+	}
 	if _, err := tx.ExecContext(r.Context(),
-		`DELETE FROM pool_members WHERE pool_id IN (SELECT id FROM pools WHERE event_id = ?)`,
-		req.EventID); err != nil {
+		`DELETE FROM pool_members WHERE pool_id IN (SELECT id FROM pools WHERE `+scope+`)`,
+		scopeArgs...); err != nil {
 		writeError(w, err)
 		return
 	}
-	if _, err := tx.ExecContext(r.Context(), `DELETE FROM pools WHERE event_id = ?`, req.EventID); err != nil {
+	if _, err := tx.ExecContext(r.Context(), `DELETE FROM pools WHERE `+scope, scopeArgs...); err != nil {
 		writeError(w, err)
 		return
 	}

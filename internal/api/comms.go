@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"sort"
 	"strings"
@@ -69,9 +70,18 @@ func (s *Server) sendAnnouncement(w http.ResponseWriter, r *http.Request) {
 	s.audit(r, "announcement.send", "event", body.EventID,
 		fmt.Sprintf(`{"title":%q,"channels":%q,"audience":%q}`, body.Title, body.Channels, body.Audience))
 	s.Hub.broadcast(liveEvent{Type: "announcement", FightID: "", Payload: body})
-	delivered := s.fanoutNotifications(body.EventID, "announcement", body.Title, body.Body, body.Channels, body.Audience)
+	// Delivery (possibly hundreds of webhook calls) must not block the request
+	// that sent the announcement.
+	go func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				slog.Error("announcement delivery panic", "err", fmt.Sprint(recovered))
+			}
+		}()
+		s.fanoutNotifications(body.EventID, "announcement", body.Title, body.Body, body.Channels, body.Audience)
+	}()
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"id": id, "delivered": delivered, "channels": body.Channels,
+		"id": id, "queued": true, "channels": body.Channels,
 	})
 }
 

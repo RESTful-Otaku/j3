@@ -24,14 +24,17 @@
   }
   onMount(load);
 
+  let sending = false;
   async function send() {
-    if (!title.trim()) return;
+    if (!title.trim() || sending) return;
+    sending = true;
     try {
-      await postJson('/api/v1/demo/announcements', { eventId: 'ev-okami', title, body, channels, audience });
+      await postJson('/api/v1/demo/announcements', { title, body, channels, audience });
       notifySuccess(`Announcement sent via ${channels}`);
       title = ''; body = '';
       await load();
     } catch (error) { notifyError(error instanceof Error ? error.message : 'Send failed'); }
+    finally { sending = false; }
   }
 </script>
 
@@ -70,6 +73,9 @@
       <div class="row"><strong>{announcement.title}</strong><span class="muted small">{announcement.channels} · {announcement.audience} · {announcement.createdAt}</span></div>
     {:else}<span class="muted">Nothing sent yet.</span>{/each}
     </div>
+    {#if announcements.length > pageSize}
+      <Pagination total={announcements.length} {page} {pageSize} onChange={(p, s) => { page = p; pageSize = s; }} />
+    {/if}
   </div>
 </div>
 

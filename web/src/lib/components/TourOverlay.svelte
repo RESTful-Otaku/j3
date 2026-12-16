@@ -154,7 +154,11 @@
   }
 
   function onKeydown(event: KeyboardEvent) {
-    if (active && event.key === 'Escape') skip();
+    // Escape closes this run; it must not permanently mark the guide skipped.
+    if (active && event.key === 'Escape') {
+      event.preventDefault();
+      active = false;
+    }
   }
 
   onMount(() => {
@@ -181,8 +185,13 @@
     window.addEventListener('scroll', computeBox, true);
     window.addEventListener('keydown', onKeydown);
 
-    const docsRoute = window.location.pathname.startsWith('/docs') || window.location.pathname === '/apidocs';
-    if (!docsRoute && !isGuideDismissed(role)) {
+    // Never auto-start over a task the user is trying to finish: sign-in,
+    // sign-up, invite acceptance, the welcome page, or a wall display.
+    const path = window.location.pathname;
+    const quiet = ['/docs', '/apidocs', '/login', '/signup', '/welcome', '/invite',
+      '/public', '/display', '/mat', '/overlay'];
+    const quietRoute = quiet.some((prefix) => path === prefix || path.startsWith(prefix + '/'));
+    if (!quietRoute && !isGuideDismissed(role)) {
       setTimeout(() => { void start(); }, 600);
     }
 

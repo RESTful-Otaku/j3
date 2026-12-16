@@ -21,11 +21,11 @@ type Fighter struct {
 }
 
 type Bout struct {
-	ID         string `json:"id"`
-	Stage      string `json:"stage"`
-	Round      string `json:"round"`
-	RedID      string `json:"redId"`
-	BlueID     string `json:"blueId"`
+	ID         string   `json:"id"`
+	Stage      string   `json:"stage"`
+	Round      string   `json:"round"`
+	RedID      string   `json:"redId"`
+	BlueID     string   `json:"blueId"`
 	Outcome    string   `json:"outcome"`
 	Method     string   `json:"method"`
 	Techniques []string `json:"techniques,omitempty"`
@@ -116,7 +116,10 @@ func summariseScore(picked []techniques.Technique) string {
 	for _, tech := range picked {
 		counts[tech.PointKey]++
 	}
-	type labelCount struct{ label string; count int }
+	type labelCount struct {
+		label string
+		count int
+	}
 	top := []labelCount{}
 	for _, entry := range scoreLabels {
 		if counts[entry.key] > 0 {

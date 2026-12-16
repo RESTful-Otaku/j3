@@ -15,6 +15,11 @@ const routes = [
 for (const route of routes) {
   test(`accessibility scan: ${route}`, async ({ page }) => {
     await page.goto(route);
+    // Most routes populate in onMount; scan the populated state, not the
+    // skeleton that happens to be on screen first. networkidle never settles
+    // while the SSE stream is open, so wait a bounded moment instead.
+    await page.waitForLoadState('load').catch(() => {});
+    await page.waitForTimeout(800);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
@@ -22,7 +27,11 @@ for (const route of routes) {
       (violation) => violation.impact === 'serious' || violation.impact === 'critical',
     );
     expect(
-      serious.map((violation) => `${violation.id}: ${violation.nodes.map((n) => n.target).join(', ')}`),
+      serious.map((violation) => `${violation.id}: ${violation.nodes.map((n) => {
+        const data = n.any?.[0]?.data as { fgColor?: string; bgColor?: string; contrastRatio?: number } | undefined;
+        const detail = data?.fgColor ? ` [${data.fgColor} on ${data.bgColor} = ${data.contrastRatio}]` : '';
+        return `${n.target.join(' ')}${detail}`;
+      }).join('; ')}`),
       `serious a11y violations on ${route}`,
     ).toEqual([]);
   });

@@ -11,15 +11,24 @@ ORANGE='\033[38;5;214m'; PINK='\033[38;5;205m'; DIM='\033[2m'; INV='\033[7m'; CL
 SPIN=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
 LOG="/tmp/j3-task.log"
 
+BRANCH="$(git branch --show-current 2>/dev/null || true)"
+[ -n "$BRANCH" ] || BRANCH="detached"
+
 header() {
   clear 2>/dev/null || true
-  printf "%b\n" "${CYAN}${BOLD}"
-  echo "  ╭────────────────────────────────────────────────╮"
-  echo "  │  🥋  J3 · TOURNAMENT CREATOR                    │"
-  echo "  │      Japanese Jiu Jitsu platform                │"
-  echo "  │      keyboard-navigable developer console       │"
-  echo "  ╰────────────────────────────────────────────────╯"
-  echo "   ${DIM}J3${NC}${CYAN}${BOLD} ─ build · QA · run · verify · release${NC}"
+  printf "%b" "${CYAN}${BOLD}"
+  cat <<'EOF'
+        ██╗██████╗
+        ██║╚════██╗
+        ██║ █████╔╝
+   ██   ██║ ╚═══██╗
+   ╚█████╔╝██████╔╝
+    ╚════╝ ╚═════╝
+EOF
+  printf "%b\n" "${NC}${PINK}${BOLD}   🥋  J3 · TOURNAMENT CREATOR${NC}"
+  printf "%b\n" "${DIM}       Japanese Jiu Jitsu platform${NC}"
+  printf "%b\n" "${CYAN}       build · QA · run · verify · release${NC}"
+  printf "%b\n" "${DIM}       ${BRANCH} · demo mode${NC}"
   echo ""
 }
 
@@ -107,7 +116,8 @@ select_menu() {
   local selected=0 key rest
   while true; do
     header
-    printf "  %b%s%b\n" "$BOLD" "$title" "$NC"
+    printf "  %b▸ %s%b\n" "$PINK$BOLD" "$title" "$NC"
+    printf "  %b%s%b\n" "$DIM" "────────────────────────────────────────────────────" "$NC"
     echo ""
     for i in "${!items[@]}"; do
       local label; label="$(menu_gap "${items[$i]}")"
@@ -126,8 +136,9 @@ select_menu() {
     done
     printf "  %b╰%s╯%b\n" "$DIM" "$(printf '─%.0s' $(seq 1 "$bw"))" "$NC"
     echo ""
-    printf "  %b↑/↓ move  ·  Enter select  ·  Esc / q / b back  ·  1-9 shortcut%b\n" "$YELLOW" "$NC"
-    read -rsn1 key
+    printf "  %b↑/↓ move  ·  Enter select  ·  1-9 quick pick  ·  Esc / q / b back%b\n" "$YELLOW" "$NC"
+    # EOF (piped input exhausted) must exit, not spin forever.
+    if ! read -rsn1 key; then return 255; fi
     case "$key" in
       $'\033')
         read -rsn2 -t 0.1 rest || rest=""
@@ -308,9 +319,9 @@ docs_menu() {
 qa_menu() {
   while true; do
     select_menu "QA & verification" \
-      "Run all QA checks" "Full-stack smoke" "Full-data smoke (seeded tournament)" \
-      "Browser E2E + axe accessibility" "Load test (200 concurrent)" \
-      "Verify GitHub Actions" "← Back"
+      "🧪 Run all QA checks" "🧨 Full-stack smoke" "📊 Full-data smoke (seeded tournament)" \
+      "🎭 Browser E2E + axe accessibility" "⚡ Load test (200 concurrent)" \
+      "🐙 Verify GitHub Actions" "← Back"
     choice=$?
     [ "$choice" -eq 255 ] && return
     case "$choice" in
@@ -354,7 +365,7 @@ docker_menu() {
 data_menu() {
   while true; do
     select_menu "Demo data & state" \
-      "Reset demo data" "Seed demo data" "Seed full tournament" "Fully reset app DB + fresh seeded local demo (web + mobile)" "Fully reset + rebuild mobile QA APK" "Run live executable" "← Back"
+      "♻️ Reset demo data" "🌱 Seed demo data" "🏆 Seed full tournament" "🧹 Fully reset app DB + fresh seeded local demo (web + mobile)" "📱 Fully reset + rebuild mobile QA APK" "🏃 Run live executable" "← Back"
     choice=$?
     [ "$choice" -eq 255 ] && return
     case "$choice" in
@@ -380,11 +391,11 @@ build_and_deploy() {
 build_menu() {
   while true; do
     select_menu "Build & deploy" \
-      "Build live executable + static UI" \
-      "Build release (server + web + API + docs)" \
-      "Run full CI/CD suite" "Deploy to development" "Deploy to staging" \
-      "Deploy to production" "Build + deploy staging (one step)" \
-      "Build + deploy production (one step)" "← Back"
+      "🏗 Build live executable + static UI" \
+      "📦 Build release (server + web + API + docs)" \
+      "🔁 Run full CI/CD suite" "🚀 Deploy to development" "🧪 Deploy to staging" \
+      "🌍 Deploy to production" "⚡ Build + deploy staging (one step)" \
+      "⚡ Build + deploy production (one step)" "← Back"
     choice=$?
     [ "$choice" -eq 255 ] && return
     case "$choice" in
@@ -413,9 +424,9 @@ build_hosted_apk() {
 mobile_menu() {
   while true; do
     select_menu "Mobile (Android / iOS)" \
-      "Build demo APK" "Start Pixel 10 Pro emulator" "Install & launch APK" \
-      "Build + install + launch" "Show phone server URL" "Run venue server for phone" \
-      "Build iOS .app" "Build APK for hosted HTTPS server" "← Back"
+      "🤖 Build demo APK" "📟 Start Pixel 10 Pro emulator" "📲 Install & launch APK" \
+      "⚡ Build + install + launch" "📡 Show phone server URL" "🛰 Run venue server for phone" \
+      "🍎 Build iOS .app" "🌐 Build APK for hosted HTTPS server" "← Back"
     choice=$?
     [ "$choice" -eq 255 ] && return
     case "$choice" in

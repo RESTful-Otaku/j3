@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { initials } from '../../../lib/format';
+  import { initials, winnerCorner } from '../../../lib/format';
   import { session, uiRole } from '../../../lib/auth';
   import { phoneLimit, phoneRows } from '../../../lib/responsive';
   import Card from '../../../lib/components/Card.svelte';
   import FighterPortrait from '../../../lib/components/FighterPortrait.svelte';
   import VersusCard from '../../../lib/components/VersusCard.svelte';
-  import { api, livePoll, type DemoFight, type EventDisplayInfo, type StandingRow, type ScheduleItem } from '../../../lib/api';
+  import { api, apiUrl, livePoll, type DemoFight, type EventDisplayInfo, type StandingRow, type ScheduleItem } from '../../../lib/api';
   import { eventTitle } from '../../../lib/event-title';
   import { replaySnapshot } from '../../../lib/demo-replay';
   import { onLiveChange } from '../../../lib/live-updates';
@@ -77,7 +77,7 @@
     <div class="meta">Live now · {live.length} contest{live.length === 1 ? '' : 's'} · {fights.length} total · updates automatically</div>
   </header>
 
-  <div class="brand-banner" aria-label="J3 banner"></div>
+  <div class="brand-banner" role="img" aria-label="J3 banner"></div>
   {#if replay.active}
     <div class="replay-strip" aria-live="polite">
       <span class="eyebrow">Demo replay · {replay.index + 1}/{replay.total}</span>
@@ -119,7 +119,7 @@
     {/each}
   </div>
 
-  <section class="phone-section view-enter class:active={phoneSection === 'live'}">
+  <section class="phone-section view-enter" class:active={phoneSection === 'live'}>
     <Card title="Today's timeline" eyebrow="Schedule" expandable preview={nextUp ? `${nextUp.name} · ${formatTime(nextUp.projectedStart)}–${formatTime(nextUp.projectedEnd)}` : 'Schedule complete'}>
     <div class="card">
       <table style="width:100%; border-collapse:collapse; font-size:clamp(.9rem,1.2vw,1.3rem);">
@@ -161,7 +161,7 @@
     </Card>
   </section>
 
-  <section class="phone-section view-enter class:active={phoneSection === 'next'}">
+  <section class="phone-section view-enter" class:active={phoneSection === 'next'}>
     <Card title="Next up — report to your mat" eyebrow="Upcoming" expandable preview={upcoming.length ? `${upcoming.length} bout${upcoming.length === 1 ? '' : 's'}` : 'Schedule is clear'}>
     <div class="section-title"><span class="muted small">{upcoming.length} upcoming</span></div>
     <div class="grid" use:phoneLimit={4} style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));">
@@ -200,7 +200,7 @@
     </Card>
   </section>
 
-  <section class="phone-section view-enter class:active={phoneSection === 'table'}">
+  <section class="phone-section view-enter" class:active={phoneSection === 'table'}>
     <Card title="Leaderboard" eyebrow="Standings" expandable preview={leaders.length ? `#1 ${leaders[0]?.name ?? '—'}` : 'No standings yet'}>
     <div class="section-title"><span class="muted small">Points: 3 per win, 1 per draw</span></div>
     <div class="card">
@@ -223,7 +223,7 @@
               <td>{row.category}</td>
               <td>
                 {#if row.clubLogo}
-                  <img src={row.clubLogo} alt={row.club} class="club-logo" />
+                  <img src={apiUrl(row.clubLogo)} alt={row.club} class="club-logo" />
                 {/if}
                 <span style="color:{row.clubColour};">●</span> {row.club}
               </td>
@@ -238,7 +238,7 @@
     </Card>
   </section>
 
-  <section class="phone-section view-enter class:active={phoneSection === 'results'}">
+  <section class="phone-section view-enter" class:active={phoneSection === 'results'}>
     <Card title="Recent results" eyebrow="Finished" expandable preview={finished.length ? `Last: ${finished[finished.length-1]?.red.name ?? '—'} vs ${finished[finished.length-1]?.blue.name ?? '—'}` : 'No results yet'}>
     <div class="section-title"></div>
     <div class="grid" use:phoneLimit={4} style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));">
@@ -268,7 +268,7 @@
               />
             </div>
           </div>
-          <div class="muted">{fight.outcome === 'draw' ? 'Draw · DP / DP' : fight.outcome === 'win_red' ? 'Winner: ' + fight.red.name : 'Winner: ' + fight.blue.name}</div>
+          <div class="muted">{fight.outcome === 'draw' ? 'Draw · DP / DP' : winnerCorner(fight.outcome) === 'red' ? 'Winner: ' + fight.red.name : winnerCorner(fight.outcome) === 'blue' ? 'Winner: ' + fight.blue.name : 'Result recorded'}</div>
         </div>
       {/each}
     </div>
@@ -277,12 +277,6 @@
 </div>
 
 <style>
-  .small-portrait { width: 54px; height: 54px; border-radius: 0; display: grid; place-items: center; color: #fff; font-weight: 800; }
-  .live-duel { display:flex; justify-content:space-between; align-items:center; gap:18px; margin-top:12px; }
-  .duel-side { display:flex; align-items:center; gap:12px; min-width:0; flex:1; }
-  .duel-side.blue { justify-content:flex-end; }
-  .duel-name { font-size:1.2rem; min-width:0; overflow-wrap:anywhere; }
-  .vs { font-family:var(--font-display); font-size:2rem; }
   .matchup { display:flex; align-items:center; gap:6px; font-size:1.05rem; font-weight:700; }
   .matchup-fighter { display:flex; align-items:center; gap:6px; min-width:0; }
   .matchup-fighter.red { flex:1; text-align:right; }
@@ -291,7 +285,7 @@
   @media (max-width:480px) { .matchup { flex-wrap:wrap; gap:6px; } .matchup-fighter { flex:1 1 100%; } .matchup-fighter .fighter-name { white-space:normal; overflow-wrap:anywhere; } .matchup .sep { width:100%; text-align:center; } }
   .matchup .sep { flex:none; color:var(--brand-muted); font-size:.78rem; font-weight:600; }
   .matchup.compact { font-size:.92rem; }
-  .club-logo { width: 48px; height: 48px; object-fit: cover; border:1px solid var(--brand-border); background:var(--brand-surface-3); flex:none; }
+  .club-logo { width: 36px; height: 36px; object-fit: contain; padding: 2px; border:1px solid var(--brand-border); background:var(--brand-surface-3); flex:none; }
   /* Host banner — full-bleed across the full width, organiser/club owned. */
   .brand-banner {
     aspect-ratio: 1670 / 544; height:auto; width:100vw; max-width:100vw;
@@ -318,10 +312,6 @@
     }
     .phone-section { display:none; }
     .phone-section.active { display:block; animation:sectionIn .22s ease-out; }
-    .live-duel { gap:7px; margin-top:8px; }
-    .duel-side { gap:6px; }
-    .small-portrait { width:34px; height:34px; border-radius:0; font-size:.68rem; }
-    .duel-name { font-size:.94rem; line-height:1.15; }
     .matchup { font-size:.92rem; gap:4px; }
     .matchup.compact { font-size:.84rem; }
     .brand-banner { aspect-ratio:1670/544; height:auto; width:100vw; max-width:100vw; margin:0 calc(50% - 50vw) 12px; }

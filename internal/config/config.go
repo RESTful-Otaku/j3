@@ -12,6 +12,7 @@ type Config struct {
 	DBPath        string
 	Version       string
 	SeedDemo      bool
+	SeedScale     string
 	Timeout       time.Duration
 	OwnerEmail    string
 	OwnerName     string
@@ -25,6 +26,7 @@ func Load() Config {
 		DBPath:        env("J3_DB", "./data/j3.db"),
 		Version:       env("J3_VERSION", "dev"),
 		SeedDemo:      os.Getenv("J3_SEED_DEMO") == "1",
+		SeedScale:     env("J3_SEED_SCALE", "medium"),
 		Timeout:       15 * time.Second,
 		OwnerEmail:    env("J3_OWNER_EMAIL", "j3@local"),
 		OwnerName:     env("J3_OWNER_NAME", "J3 Owner"),

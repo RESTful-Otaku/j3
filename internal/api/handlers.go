@@ -102,11 +102,30 @@ func writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 		return
 	}
+	// Constraint violations are caller mistakes, not server failures: report
+	// them as 4xx instead of a misleading 500.
+	message := err.Error()
+	switch {
+	case strings.Contains(message, "FOREIGN KEY constraint failed"):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "referenced record does not exist"})
+		return
+	case strings.Contains(message, "UNIQUE constraint failed"):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "record already exists"})
+		return
+	case strings.Contains(message, "CHECK constraint failed"):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "value is not allowed"})
+		return
+	}
 	log.Printf("request error: %v", err)
 	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
 }
 
-func (s *Server) root(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) root(w http.ResponseWriter, r *http.Request) {
+	// The catch-all pattern must not turn every unknown path into a 200.
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"name": "J3 venue server",
 		"docs": []string{"/healthz", "/readyz", "/api/v1/version", "/api/v1/roles", "/api/v1/demo"},

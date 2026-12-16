@@ -97,7 +97,8 @@ const KEY = 'j3-role';
 // still sees the real role through the `all`/operator membership above.
 export function currentRole(): Exclude<Role, 'admin'> {
   const value = localStorage.getItem(KEY);
-  return all.includes(value as Role) ? (value as Exclude<Role, 'admin'>) : 'runner';
+  // No session: show the public/participant surface, not the operator nav.
+  return all.includes(value as Role) ? (value as Exclude<Role, 'admin'>) : 'spectator';
 }
 
 export function setRole(role: Role) {

@@ -4,7 +4,11 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  fullyParallel: true,
+  // The suite mutates one shared seeded SQLite database (fights, invites,
+  // sessions), so parallel workers race each other. Run serially until the
+  // fixtures are isolated per worker.
+  fullyParallel: false,
+  workers: 1,
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:5180',

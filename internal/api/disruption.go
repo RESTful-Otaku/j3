@@ -70,7 +70,7 @@ func (s *Server) forfeitFight(w http.ResponseWriter, r *http.Request) {
 	s.broadcastState("fights")
 	s.broadcastState("brackets")
 	s.broadcastState("medals")
-	_, _ = s.recomputeAwards(r.Context(), s.defaultEventID(r))
+	s.recomputeAwardsForFight(r, fightID)
 	writeJSON(w, http.StatusOK, map[string]any{"fightId": fightID, "state": "forfeit", "outcome": outcome})
 }
 

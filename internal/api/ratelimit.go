@@ -58,20 +58,57 @@ func (l *rateLimiter) sweep() {
 	l.buckets = map[string]*rate.Limiter{}
 }
 
+// clientIP returns the address the rate limiter buckets on. Forwarding headers
+// are honoured only when the immediate peer is a trusted proxy, so an arbitrary
+// client cannot bypass limits by spoofing X-Forwarded-For. The trusted set is
+// loopback + private networks (the venue LAN / compose nginx case) and can be
+// overridden with J3_TRUSTED_PROXIES (comma-separated IPs or CIDRs; set it to
+// empty to never trust headers).
 func clientIP(r *http.Request) string {
-	// honor a single trusted reverse proxy; otherwise use the socket address.
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		if first := strings.TrimSpace(strings.Split(xff, ",")[0]); first != "" {
-			if ip := net.ParseIP(first); ip != nil {
-				return first
-			}
-		}
-	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		host = r.RemoteAddr
+	}
+	if !trustedProxy(host) {
+		return host
+	}
+	// Prefer the single address nginx sets itself; fall back to the last
+	// X-Forwarded-For hop, which is the one appended by the trusted proxy.
+	if real := strings.TrimSpace(r.Header.Get("X-Real-IP")); net.ParseIP(real) != nil {
+		return real
+	}
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		parts := strings.Split(xff, ",")
+		last := strings.TrimSpace(parts[len(parts)-1])
+		if net.ParseIP(last) != nil {
+			return last
+		}
 	}
 	return host
+}
+
+func trustedProxy(host string) bool {
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	raw, set := os.LookupEnv("J3_TRUSTED_PROXIES")
+	if !set {
+		return ip.IsLoopback() || ip.IsPrivate()
+	}
+	for _, entry := range strings.Split(raw, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if entry == host {
+			return true
+		}
+		if _, network, err := net.ParseCIDR(entry); err == nil && network.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // rateLimitMiddleware applies per-IP limiting. Sensitive paths get a tighter

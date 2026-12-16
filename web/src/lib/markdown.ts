@@ -82,7 +82,7 @@ export function renderMarkdown(source: string): string {
         i += 1;
       }
       i += 1;
-      out.push(`<pre><code${language ? ` class="language-${language}"` : ''}>${escapeHtml(code.join('\n'))}</code></pre>`);
+      out.push(`<pre tabindex="0"><code${language ? ` class="language-${language}"` : ''}>${escapeHtml(code.join('\n'))}</code></pre>`);
       continue;
     }
 

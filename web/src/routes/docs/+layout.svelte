@@ -100,7 +100,7 @@
 
     <div class="side-foot">
       <a href="/public">← Public dashboard</a>
-      <span>v0.1 · local venue</span>
+      <span>J3 · offline-capable venue platform</span>
     </div>
   </aside>
 
@@ -132,20 +132,20 @@
   nav { display:grid; gap:4px; }
   .nav-link { display:block; padding:9px 11px; border-radius:10px; text-decoration:none; color:var(--brand-ink); border:1px solid transparent; }
   .nav-link:hover { background:var(--brand-surface-3); }
-  .nav-link.active { background:var(--brand-surface-3); border-color:var(--brand-primary); }
+  .nav-link.active { background:var(--brand-surface-3); border-color:var(--brand-link); }
   .nav-link strong { display:block; font-size:.84rem; }
   .nav-link small { display:block; margin-top:2px; font-size:.7rem; color:var(--brand-muted); line-height:1.35; }
   .section-link { padding:6px 11px 6px 20px; border-left:2px solid var(--brand-border); border-radius:0 10px 10px 0; }
   .section-link strong { font-size:.76rem; color:var(--brand-muted); }
   .empty { color:var(--brand-muted); font-size:.8rem; padding:4px 10px; }
   .side-foot { display:flex; justify-content:space-between; gap:8px; margin-top:28px; padding-top:14px; border-top:1px solid var(--brand-border); font-size:.7rem; color:var(--brand-muted); }
-  .side-foot a { color:var(--brand-primary); }
+  .side-foot a { color:var(--brand-link); }
   .content { min-width:0; }
   .doc-topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:10px; padding:12px 28px; background:color-mix(in srgb, var(--brand-surface) 88%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--brand-border); }
   .crumb { font-weight:800; color:var(--brand-ink); }
   .spacer { flex:1; }
   .top-link { color:var(--brand-muted); text-decoration:none; font-size:.8rem; }
-  .top-link.primary { color:var(--brand-primary); font-weight:800; }
+  .top-link.primary { color:var(--brand-link); font-weight:800; }
   .page-body { padding:28px clamp(18px,4vw,56px) 80px; }
   .icon-btn { border:1px solid var(--brand-border); background:var(--brand-surface-3); color:var(--brand-ink); border-radius:9px; padding:7px 10px; cursor:pointer; }
   .mobile-only, .scrim { display:none; }

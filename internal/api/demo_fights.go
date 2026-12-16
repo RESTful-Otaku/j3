@@ -64,7 +64,8 @@ func (s *Server) allDemoFights(r *http.Request) ([]demoFight, error) {
 		LEFT JOIN belt_ranks bb ON bb.id = fb.belt_rank_id
 		LEFT JOIN users ur      ON ur.id = fr.user_id
 		LEFT JOIN users ub      ON ub.id = fb.user_id
-		ORDER BY f.id`)
+		WHERE f.event_id = ?
+		ORDER BY f.id`, s.eventIDFromRequest(r))
 	if err != nil {
 		return nil, err
 	}

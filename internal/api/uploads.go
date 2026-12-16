@@ -14,6 +14,7 @@ import (
 	"github.com/restful-otaku/j3/internal/auth"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -42,6 +43,31 @@ const maxUploadBytes = 5 << 20
 // Decompression-bomb guards for decoded images.
 const maxImageDimension = 12000
 const maxImagePixels = 50_000_000
+
+// uploadRoot is where venue media lives. J3_UPLOAD_DIR lets deployments (and
+// tests) relocate it; the default stays beside the SQLite data.
+func uploadRoot() string {
+	if dir := strings.TrimSpace(os.Getenv("J3_UPLOAD_DIR")); dir != "" {
+		return dir
+	}
+	return filepath.Join("data", "uploads")
+}
+
+// uploadsHandler serves stored media. Filenames are random and immutable, so
+// responses cache forever. Only re-encoded PNGs are ever written by upload, so
+// anything else (including directory listings) is a 404.
+func uploadsHandler(dir string) http.Handler {
+	files := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(path.Clean(r.URL.Path), ".png") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		w.Header().Set("Content-Disposition", "inline")
+		files.ServeHTTP(w, r)
+	})
+}
 
 // upload stores media locally with the venue data so white-label branding,
 // fighter photos, club symbols and banners survive offline events.
@@ -79,7 +105,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dir := filepath.Join("data", "uploads", kind)
+	dir := filepath.Join(uploadRoot(), kind)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		writeError(w, err)
 		return

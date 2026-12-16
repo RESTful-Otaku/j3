@@ -523,7 +523,11 @@ func EnsureOkami(store *db.DB) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`UPDATE users SET password_hash = ? WHERE tenant_id = 'demo-tenant' AND password_hash = ''`, string(passwordHash)); err != nil {
+	// Only seeded demo identities get the shared demo password: never hand
+	// known credentials to a real invited-but-not-activated account.
+	if _, err := tx.Exec(`UPDATE users SET password_hash = ?
+		WHERE tenant_id = 'demo-tenant' AND password_hash = ''
+		  AND (email LIKE '%@demo.j3' OR email LIKE '%@okami.j3')`, string(passwordHash)); err != nil {
 		return err
 	}
 	return tx.Commit()
