@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	golang.org/x/crypto v0.61.0
-	golang.org/x/image v0.48.0
+	golang.org/x/image v0.49.0
 	golang.org/x/time v0.16.0
 	modernc.org/sqlite v1.64.0
 )
